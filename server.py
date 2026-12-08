@@ -21,6 +21,8 @@ from notebook_db import (
     get_chunks_for_sources,
     save_message,
     clear_messages,
+    create_note,
+    delete_note,
 )
 from rag_engine import (
     extract_file_text,
@@ -34,6 +36,50 @@ from rag_engine import (
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".pdf", ".txt", ".md", ".csv", ".json", ".py", ".js", ".ts"}
 NO_AFC_CONFIG = types.AutomaticFunctionCallingConfig(disable=True)
+
+STUDIO_TOOLS = {
+    "study_guide": {
+        "label": "Study Guide",
+        "instruction": (
+            "Create a comprehensive, well-structured Study Guide grounded strictly in the provided sources. "
+            "Include:\n"
+            "## 1. Core Concepts & Key Themes\n"
+            "## 2. Glossary of Important Terms\n"
+            "## 3. Short-Answer Review Questions (with concise answer key)\n"
+            "## 4. Deep-Dive Synthesis Prompts\n"
+            "Cite source titles in parentheses where helpful."
+        ),
+    },
+    "briefing": {
+        "label": "Briefing Doc",
+        "instruction": (
+            "Write a crisp Executive Briefing Document grounded strictly in the provided sources. "
+            "Include:\n"
+            "## Executive Summary\n"
+            "## Key Facts, Figures & Details\n"
+            "## Main Takeaways & Implications\n"
+            "## Open Questions or Gaps\n"
+            "Use scannable bullet points and concrete numbers/names from the sources."
+        ),
+    },
+    "faq": {
+        "label": "FAQ Sheet",
+        "instruction": (
+            "Generate a practical FAQ Sheet with 8 to 10 high-value Questions and Answers grounded strictly "
+            "in the provided sources. Format each item with a bold `### Q:` heading followed by a clear, "
+            "evidence-backed answer."
+        ),
+    },
+    "timeline": {
+        "label": "Timeline",
+        "instruction": (
+            "Build a clear Chronological Timeline or Ordered Sequence grounded strictly in the provided sources. "
+            "List every specific date, period, milestone, or sequential step mentioned across the sources in "
+            "Markdown bullet or table format, noting which source mentions each item. If dates are sparse, "
+            "organize by logical progression or stages."
+        ),
+    },
+}
 
 
 def load_api_key() -> str:
@@ -51,7 +97,7 @@ def load_api_key() -> str:
     key = os.getenv("GEMINI_API_KEY")
     if key:
         return key.strip()
-    raise RuntimeError("GEMINI_API_KEY not found. Add it to notebooklm_clone/.env")
+    raise RuntimeError("GEMINI_API_KEY not found. Add it to NOTEBOOK/.env")
 
 
 API_KEY = load_api_key()
@@ -113,6 +159,17 @@ class ChatRequest(BaseModel):
     selected_source_ids: list[str] = []
 
 
+class StudioGenerateRequest(BaseModel):
+    tool: str
+    selected_source_ids: list[str] = []
+
+
+class CreateNoteRequest(BaseModel):
+    title: str
+    content: str
+    note_type: str = "note"
+
+
 def sse_event(payload: dict) -> str:
     return f"data: {json.dumps(payload)}\n\n"
 
@@ -146,6 +203,59 @@ RULES:
 3. If multiple sources discuss the topic, compare or connect them clearly.
 4. If the selected sources do not contain the answer, state that transparently.
 """
+
+
+def collect_studio_context(all_chunks: list[dict], max_chars: int = 26000) -> str:
+    """Interleaves chunks across selected sources so every source is represented evenly."""
+    by_source: dict[str, list[dict]] = {}
+    for ch in all_chunks:
+        by_source.setdefault(ch["source_id"], []).append(ch)
+
+    buckets = list(by_source.values())
+    max_depth = max((len(b) for b in buckets), default=0)
+
+    blocks = []
+    used_chars = 0
+    for depth in range(max_depth):
+        for bucket in buckets:
+            if depth >= len(bucket):
+                continue
+            ch = bucket[depth]
+            entry = (
+                f"=== Source: {ch['source_title']} ({ch['source_type']}, Passage #{ch['chunk_index'] + 1}) ===\n"
+                f"{ch['content']}"
+            )
+            if used_chars + len(entry) > max_chars and blocks:
+                return "\n\n".join(blocks)
+            blocks.append(entry)
+            used_chars += len(entry)
+    return "\n\n".join(blocks)
+
+
+def generate_text_with_failover(prompt: str, temperature: float = 0.25) -> str:
+    last_error = ""
+    for model_name in FLASH_MODELS:
+        try:
+            resp = ai_client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    temperature=temperature,
+                    automatic_function_calling=NO_AFC_CONFIG,
+                ),
+            )
+            text = (resp.text or "").strip()
+            if text:
+                print(f"[STUDIO OK] Generated using {model_name}")
+                return text
+        except (ServerError, APIError) as e:
+            last_error = f"HTTP {e.code}: {e.message}"
+            print(f"[STUDIO WARN] {model_name} failed -> {last_error}")
+            continue
+        except Exception as e:
+            last_error = f"{type(e).__name__}: {e}"
+            break
+    raise RuntimeError(last_error or "All Gemini models failed to respond.")
 
 
 @app.get("/")
@@ -298,6 +408,70 @@ async def api_delete_source(notebook_id: str, source_id: str):
     deleted = await asyncio.to_thread(delete_source, notebook_id, source_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Source not found")
+    return {"deleted": True}
+
+
+# ==========================================
+# STUDIO GENERATORS & PERSISTENT NOTES
+# ==========================================
+@app.post("/api/notebooks/{notebook_id}/studio/generate")
+async def api_studio_generate(notebook_id: str, req: StudioGenerateRequest):
+    tool_cfg = STUDIO_TOOLS.get(req.tool)
+    if not tool_cfg:
+        raise HTTPException(status_code=400, detail=f"Unknown studio tool '{req.tool}'.")
+
+    nb = await asyncio.to_thread(get_notebook, notebook_id)
+    if not nb:
+        raise HTTPException(status_code=404, detail="Notebook not found")
+    if not nb["sources"]:
+        raise HTTPException(status_code=400, detail="Add at least one source before generating Studio outputs.")
+
+    selected_ids = req.selected_source_ids or [s["id"] for s in nb["sources"]]
+    chunks = await asyncio.to_thread(get_chunks_for_sources, notebook_id, selected_ids)
+    if not chunks:
+        raise HTTPException(status_code=400, detail="No text chunks found for the selected sources.")
+
+    source_titles = sorted({c["source_title"] for c in chunks})
+    context_text = collect_studio_context(chunks)
+    prompt = (
+        f"You are Google NotebookLM Studio.\n"
+        f"TASK: {tool_cfg['instruction']}\n\n"
+        f"STRICT GROUNDING RULE: Base every fact, figure, date, and claim strictly on the SOURCES below. "
+        f"Never invent outside facts.\n\n"
+        f"SELECTED SOURCES ({len(source_titles)}): {', '.join(source_titles)}\n\n"
+        f"SOURCE CONTENT:\n{context_text}"
+    )
+
+    try:
+        generated_md = await asyncio.to_thread(generate_text_with_failover, prompt, 0.25)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Studio generation failed: {e}")
+
+    suffix = source_titles[0][:40] if len(source_titles) == 1 else f"{len(source_titles)} sources"
+    note_title = f"{tool_cfg['label']} - {suffix}"
+    saved_note = await asyncio.to_thread(create_note, notebook_id, note_title, req.tool, generated_md)
+    return {"note": saved_note}
+
+
+@app.post("/api/notebooks/{notebook_id}/notes")
+async def api_create_note(notebook_id: str, req: CreateNoteRequest):
+    nb = await asyncio.to_thread(get_notebook, notebook_id)
+    if not nb:
+        raise HTTPException(status_code=404, detail="Notebook not found")
+    if not req.content.strip():
+        raise HTTPException(status_code=400, detail="Note content cannot be empty.")
+
+    allowed_types = {"note", "pinned", "study_guide", "briefing", "faq", "timeline"}
+    note_type = req.note_type if req.note_type in allowed_types else "note"
+    saved = await asyncio.to_thread(create_note, notebook_id, req.title, note_type, req.content.strip())
+    return {"note": saved}
+
+
+@app.delete("/api/notebooks/{notebook_id}/notes/{note_id}")
+async def api_delete_note(notebook_id: str, note_id: str):
+    deleted = await asyncio.to_thread(delete_note, notebook_id, note_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Note not found")
     return {"deleted": True}
 
 

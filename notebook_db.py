@@ -72,6 +72,19 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS notes (
+                id TEXT PRIMARY KEY,
+                notebook_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                note_type TEXT NOT NULL DEFAULT 'note',
+                content TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (notebook_id) REFERENCES notebooks(id) ON DELETE CASCADE
+            )
+            """
+        )
         conn.commit()
     print("[DB] NotebookLM SQLite ready (notebooks.db)")
 
@@ -132,6 +145,18 @@ def get_notebook(notebook_id: str) -> dict | None:
             """,
             (notebook_id,),
         ).fetchall()
+        notes = [
+            dict(r)
+            for r in conn.execute(
+                """
+                SELECT id, notebook_id, title, note_type, content, created_at
+                FROM notes
+                WHERE notebook_id = ?
+                ORDER BY created_at DESC
+                """,
+                (notebook_id,),
+            ).fetchall()
+        ]
 
         messages = [
             {
@@ -146,6 +171,7 @@ def get_notebook(notebook_id: str) -> dict | None:
         result = dict(nb)
         result["sources"] = sources
         result["messages"] = messages
+        result["notes"] = notes
         return result
 
 
@@ -270,3 +296,37 @@ def clear_messages(notebook_id: str) -> None:
     with _conn() as conn:
         conn.execute("DELETE FROM messages WHERE notebook_id = ?", (notebook_id,))
         conn.commit()
+
+
+def create_note(notebook_id: str, title: str, note_type: str, content: str) -> dict:
+    note_id = "note_" + uuid.uuid4().hex[:10]
+    clean_title = (title.strip()[:120] or "Untitled Note")
+    now = _now_iso()
+    with _conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO notes (id, notebook_id, title, note_type, content, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (note_id, notebook_id, clean_title, note_type, content, now),
+        )
+        conn.execute("UPDATE notebooks SET updated_at = ? WHERE id = ?", (now, notebook_id))
+        conn.commit()
+    return {
+        "id": note_id,
+        "notebook_id": notebook_id,
+        "title": clean_title,
+        "note_type": note_type,
+        "content": content,
+        "created_at": now,
+    }
+
+
+def delete_note(notebook_id: str, note_id: str) -> bool:
+    with _conn() as conn:
+        cur = conn.execute(
+            "DELETE FROM notes WHERE id = ? AND notebook_id = ?",
+            (note_id, notebook_id),
+        )
+        conn.commit()
+        return cur.rowcount > 0
