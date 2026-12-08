@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+httpx
+beautifulsoup4
+google-genai
+pypdf
+python-multipart
+youtube-transcript-api

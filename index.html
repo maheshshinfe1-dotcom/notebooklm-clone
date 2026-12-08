@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NotebookLM Clone &mdash; Source-Grounded AI Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    body {
+      background: #131517;
+      color: #e6e8eb;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    .prose-body h1, .prose-body h2, .prose-body h3 {
+      color: #ffffff;
+      font-weight: 600;
+      margin-top: 0.9rem;
+      margin-bottom: 0.4rem;
+    }
+    .prose-body p { margin-bottom: 0.7rem; line-height: 1.65; color: #d5d9df; }
+    .prose-body ul, .prose-body ol { margin-left: 1.2rem; margin-bottom: 0.75rem; }
+    .prose-body ul { list-style-type: disc; }
+    .prose-body ol { list-style-type: decimal; }
+    .prose-body li { margin-bottom: 0.35rem; line-height: 1.6; color: #d5d9df; }
+    .prose-body strong { color: #ffffff; }
+    .prose-body code {
+      background: #23272d;
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.3rem;
+      font-size: 0.86em;
+      color: #93c5fd;
+    }
+    .cite-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.2rem;
+      height: 1.2rem;
+      padding: 0 0.32rem;
+      margin: 0 0.12rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      border-radius: 9999px;
+      vertical-align: super;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .cite-btn:hover {
+      background: #3b82f6;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+  <!-- Top Navigation Header -->
+  <header class="h-14 shrink-0 border-b border-[#262a30] bg-[#181b1f] px-4 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-8 h-8 rounded-xl bg-blue-500/20 border border-blue-400/40 text-blue-300 font-bold text-sm flex items-center justify-center shrink-0">
+        N
+      </div>
+      <span class="font-semibold text-sm sm:text-base text-white tracking-tight shrink-0">NotebookLM Clone</span>
+      <span class="text-gray-600">/</span>
+      <select id="notebookSelect" class="bg-[#22262c] border border-[#333942] rounded-lg px-2.5 py-1 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-400 max-w-[220px] truncate"></select>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="button" onclick="createNewNotebook()" class="text-xs font-medium px-3 py-1.5 rounded-full bg-blue-500 hover:bg-blue-400 text-[#0c1118] transition">
+        + New Notebook
+      </button>
+      <button type="button" onclick="deleteCurrentNotebook()" class="text-xs px-2.5 py-1.5 rounded-full bg-[#22262c] hover:bg-red-500/20 border border-[#333942] hover:border-red-500/40 text-gray-300 hover:text-red-300 transition" title="Delete current notebook">
+        Delete
+      </button>
+    </div>
+  </header>
+
+  <!-- 3-Panel NotebookLM Workspace -->
+  <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
+
+    <!-- LEFT PANEL: Sources -->
+    <aside class="lg:col-span-3 border-r border-[#262a30] bg-[#16191d] flex flex-col min-h-0">
+      <div class="p-3.5 border-b border-[#262a30] flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Sources</h2>
+          <div id="sourceCountLabel" class="text-[11px] text-gray-500 mt-0.5">0 sources selected</div>
+        </div>
+        <button type="button" onclick="openAddSourceModal()" class="text-xs font-medium px-3 py-1.5 rounded-full bg-[#22262c] hover:bg-blue-500/20 border border-[#363d47] hover:border-blue-400/50 text-blue-300 transition">
+          + Add
+        </button>
+      </div>
+
+      <div class="px-3.5 py-2 border-b border-[#22262c] flex items-center justify-between text-xs text-gray-400">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="selectAllSources" type="checkbox" checked class="accent-blue-500 rounded" />
+          <span>Select all sources</span>
+        </label>
+      </div>
+
+      <div id="sourcesList" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+    </aside>
+
+    <!-- CENTER PANEL: Grounded Chat -->
+    <main class="lg:col-span-6 flex flex-col min-h-0 bg-[#131517]">
+      <div class="px-5 py-3 border-b border-[#262a30] flex items-center justify-between">
+        <div class="text-xs font-semibold uppercase tracking-wider text-gray-400">Notebook Chat (Hybrid Vector RAG)</div>
+        <button type="button" onclick="clearChatHistory()" class="text-[11px] text-gray-400 hover:text-white px-2 py-1 rounded-lg hover:bg-[#22262c] transition">
+          Clear Chat
+        </button>
+      </div>
+
+      <div id="chatMessages" class="flex-1 overflow-y-auto px-5 py-5 space-y-5"></div>
+
+      <!-- Quick Starter Prompts -->
+      <div id="starterBar" class="px-5 pb-2 flex flex-wrap gap-1.5">
+        <button type="button" onclick="fillQuestion('Summarize the key arguments and main takeaways across all selected sources.')" class="text-[11px] px-2.5 py-1 rounded-full bg-[#1c2026] hover:bg-[#242a32] border border-[#2f353f] text-gray-300 transition">
+          &#10024; Summarize all sources
+        </button>
+        <button type="button" onclick="fillQuestion('What are the most important concepts, metrics, or definitions mentioned?')" class="text-[11px] px-2.5 py-1 rounded-full bg-[#1c2026] hover:bg-[#242a32] border border-[#2f353f] text-gray-300 transition">
+          &#128218; Key concepts &amp; terms
+        </button>
+        <button type="button" onclick="fillQuestion('Compare similarities, differences, or contradictions across the selected sources.')" class="text-[11px] px-2.5 py-1 rounded-full bg-[#1c2026] hover:bg-[#242a32] border border-[#2f353f] text-gray-300 transition">
+          &#9878;&#65039; Compare sources
+        </button>
+      </div>
+
+      <!-- Chat Composer -->
+      <form id="chatForm" class="p-4 border-t border-[#262a30] bg-[#16191d]">
+        <div class="flex items-center gap-2 bg-[#1e2228] border border-[#343b45] focus-within:border-blue-400 rounded-2xl px-3.5 py-2 transition">
+          <input
+            id="chatInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Ask a question grounded in your checked sources..."
+            class="flex-1 bg-transparent text-sm text-white placeholder-gray-400 focus:outline-none min-w-0"
+          />
+          <button
+            id="chatSendBtn"
+            type="submit"
+            class="shrink-0 px-4 py-1.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-[#0c1118] font-semibold text-xs transition"
+          >
+            Ask &rarr;
+          </button>
+        </div>
+      </form>
+    </main>
+
+    <!-- RIGHT PANEL: Studio (Milestone 2 & 3 Preview) -->
+    <aside class="lg:col-span-3 border-l border-[#262a30] bg-[#16191d] hidden lg:flex flex-col min-h-0">
+      <div class="p-3.5 border-b border-[#262a30]">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Studio</h2>
+        <div class="text-[11px] text-gray-500 mt-0.5">Deep synthesis &amp; audio tools</div>
+      </div>
+
+      <div class="p-3.5 space-y-3 overflow-y-auto flex-1">
+        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-blue-500/15 to-purple-500/10 border border-blue-400/30">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold text-white">&#127911; Audio Overview</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/30">Milestone 3</span>
+          </div>
+          <p class="text-[11px] text-gray-300 leading-relaxed">
+            Two-host AI podcast discussion generated directly from your checked sources with downloadable MP3 audio.
+          </p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-[#1c2026] border border-[#2c313a]">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-white">&#128221; Study Tools</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-400/30">Milestone 2</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-[11px] text-gray-400">
+            <div class="p-2 rounded-xl bg-[#14171b] border border-[#262b33]">&#128214; Study Guide</div>
+            <div class="p-2 rounded-xl bg-[#14171b] border border-[#262b33]">&#128203; Briefing Doc</div>
+            <div class="p-2 rounded-xl bg-[#14171b] border border-[#262b33]">&#10067; FAQ Sheet</div>
+            <div class="p-2 rounded-xl bg-[#14171b] border border-[#262b33]">&#9201;&#65039; Timeline</div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-[#1a1d22] border border-[#272c34] text-[11px] text-gray-400 leading-relaxed">
+          <strong class="text-gray-200">Tip:</strong> Click any numbered citation pill like <span class="cite-btn">1</span> inside an answer to inspect the exact source excerpt backing that claim.
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Add Source Modal -->
+  <div id="addSourceModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeAddSourceModal()">
+    <div class="w-full max-w-lg bg-[#1b1f24] border border-[#323842] rounded-2xl p-5 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-semibold text-white">Add Source to Notebook</h3>
+        <button type="button" onclick="closeAddSourceModal()" class="w-8 h-8 rounded-full bg-[#262b33] hover:bg-[#323944] text-gray-300 text-lg flex items-center justify-center">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#131518] border border-[#282d35] mb-4 text-xs font-medium">
+        <button id="srcTabFile" type="button" onclick="switchSourceTab('file')" class="py-1.5 rounded-lg bg-[#262c35] text-white">&#128196; Upload File</button>
+        <button id="srcTabUrl" type="button" onclick="switchSourceTab('url')" class="py-1.5 rounded-lg text-gray-400 hover:text-white">&#127760; Web / YouTube</button>
+        <button id="srcTabText" type="button" onclick="switchSourceTab('text')" class="py-1.5 rounded-lg text-gray-400 hover:text-white">&#128221; Paste Text</button>
+      </div>
+
+      <div id="addSourceError" class="hidden mb-3 p-2.5 rounded-xl bg-red-500/10 border border-red-500/35 text-xs text-red-300"></div>
+      <div id="addSourceStatus" class="hidden mb-3 p-2.5 rounded-xl bg-blue-500/10 border border-blue-400/35 text-xs text-blue-300"></div>
+
+      <!-- Tab 1: Upload File -->
+      <form id="uploadSourceForm" class="space-y-3">
+        <label class="block p-6 rounded-xl border-2 border-dashed border-[#343b46] hover:border-blue-400/60 text-center cursor-pointer transition">
+          <div class="text-sm font-medium text-white mb-1">Choose PDF, TXT, MD, CSV, JSON, or code file</div>
+          <div id="chosenFileName" class="text-xs text-gray-400">Max size 15 MB &mdash; automatically chunked &amp; embedded</div>
+          <input id="sourceFileInput" type="file" accept=".pdf,.txt,.md,.csv,.json,.py,.js,.ts" class="hidden" />
+        </label>
+        <button id="uploadSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-[#0c1118] font-semibold text-xs transition">
+          Upload &amp; Index Source
+        </button>
+      </form>
+
+      <!-- Tab 2: Web / YouTube URL -->
+      <form id="urlSourceForm" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Article URL or YouTube Video Link</label>
+          <input id="sourceUrlInput" type="url" required placeholder="https://en.wikipedia.org/wiki/... or https://www.youtube.com/watch?v=..." class="w-full px-3 py-2.5 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none" />
+        </div>
+        <button id="urlSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-[#0c1118] font-semibold text-xs transition">
+          Fetch &amp; Index URL
+        </button>
+      </form>
+
+      <!-- Tab 3: Paste Text -->
+      <form id="textSourceForm" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Source Title</label>
+          <input id="sourceTitleInput" type="text" required placeholder="e.g. Architecture Meeting Notes" class="w-full px-3 py-2 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Content</label>
+          <textarea id="sourceTextInput" rows="5" required placeholder="Paste notes, transcripts, or documentation here..." class="w-full p-3 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none resize-none"></textarea>
+        </div>
+        <button id="textSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-[#0c1118] font-semibold text-xs transition">
+          Save &amp; Index Note
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Source Passage Citation Inspector Modal -->
+  <div id="passageModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closePassageModal()">
+    <div class="w-full max-w-2xl bg-[#1b1f24] border border-[#323842] rounded-2xl p-5 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-3 mb-3 pb-3 border-b border-[#292e36]">
+        <div class="min-w-0">
+          <div id="passageTitle" class="text-sm font-semibold text-white truncate"></div>
+          <div id="passageMeta" class="text-xs text-blue-300 mt-0.5"></div>
+        </div>
+        <button type="button" onclick="closePassageModal()" class="w-8 h-8 rounded-full bg-[#262b33] hover:bg-[#323944] text-gray-300 text-lg flex items-center justify-center shrink-0">&times;</button>
+      </div>
+      <div id="passageBody" class="max-h-[60vh] overflow-y-auto text-sm text-gray-200 leading-relaxed whitespace-pre-wrap bg-[#131518] p-4 rounded-xl border border-[#282d35]"></div>
+    </div>
+  </div>
+
+  <script>
+    const notebookSelect = document.getElementById("notebookSelect");
+    const sourcesList = document.getElementById("sourcesList");
+    const sourceCountLabel = document.getElementById("sourceCountLabel");
+    const selectAllSources = document.getElementById("selectAllSources");
+    const chatMessages = document.getElementById("chatMessages");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const chatSendBtn = document.getElementById("chatSendBtn");
+
+    const addSourceModal = document.getElementById("addSourceModal");
+    const addSourceError = document.getElementById("addSourceError");
+    const addSourceStatus = document.getElementById("addSourceStatus");
+    const uploadSourceForm = document.getElementById("uploadSourceForm");
+    const urlSourceForm = document.getElementById("urlSourceForm");
+    const textSourceForm = document.getElementById("textSourceForm");
+    const sourceFileInput = document.getElementById("sourceFileInput");
+    const chosenFileName = document.getElementById("chosenFileName");
+
+    const passageModal = document.getElementById("passageModal");
+    const passageTitle = document.getElementById("passageTitle");
+    const passageMeta = document.getElementById("passageMeta");
+    const passageBody = document.getElementById("passageBody");
+
+    let notebooks = [];
+    let activeNotebook = null;
+    let selectedSourceIds = new Set();
+    let isStreaming = false;
+    let citationRegistry = {};
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text ?? "";
+      return div.innerHTML;
+    }
+
+    function openPassageModal(key) {
+      const c = citationRegistry[key];
+      if (!c) return;
+      passageTitle.textContent = `[${c.id}] ${c.source_title}`;
+      passageMeta.textContent = `Source type: ${c.source_type} \u00B7 Passage #${c.chunk_index}`;
+      passageBody.textContent = c.excerpt || "";
+      passageModal.classList.remove("hidden");
+    }
+
+    function closePassageModal() {
+      passageModal.classList.add("hidden");
+    }
+
+    function openAddSourceModal() {
+      addSourceError.classList.add("hidden");
+      addSourceStatus.classList.add("hidden");
+      switchSourceTab("file");
+      addSourceModal.classList.remove("hidden");
+    }
+
+    function closeAddSourceModal() {
+      addSourceModal.classList.add("hidden");
+    }
+
+    function switchSourceTab(tab) {
+      uploadSourceForm.classList.toggle("hidden", tab !== "file");
+      urlSourceForm.classList.toggle("hidden", tab !== "url");
+      textSourceForm.classList.toggle("hidden", tab !== "text");
+      ["file", "url", "text"].forEach((t) => {
+        const btn = document.getElementById(t === "file" ? "srcTabFile" : t === "url" ? "srcTabUrl" : "srcTabText");
+        btn.className = t === tab
+          ? "py-1.5 rounded-lg bg-[#262c35] text-white"
+          : "py-1.5 rounded-lg text-gray-400 hover:text-white";
+      });
+      addSourceError.classList.add("hidden");
+      addSourceStatus.classList.add("hidden");
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeAddSourceModal();
+        closePassageModal();
+      }
+    });
+
+    sourceFileInput.addEventListener("change", () => {
+      const file = sourceFileInput.files?.[0];
+      chosenFileName.textContent = file ? `Selected: ${file.name}` : "Max size 15 MB \u2014 automatically chunked & embedded";
+    });
+
+    function showSourceMsg(errMsg, statusMsg) {
+      if (errMsg) {
+        addSourceError.textContent = errMsg;
+        addSourceError.classList.remove("hidden");
+      } else {
+        addSourceError.classList.add("hidden");
+      }
+      if (statusMsg) {
+        addSourceStatus.textContent = statusMsg;
+        addSourceStatus.classList.remove("hidden");
+      } else {
+        addSourceStatus.classList.add("hidden");
+      }
+    }
+
+    function renderSources() {
+      const sources = activeNotebook?.sources || [];
+      sourcesList.innerHTML = "";
+      sourceCountLabel.textContent = `${selectedSourceIds.size} of ${sources.length} source${sources.length === 1 ? "" : "s"} selected`;
+      selectAllSources.checked = sources.length > 0 && selectedSourceIds.size === sources.length;
+
+      if (!sources.length) {
+        sourcesList.innerHTML = `
+          <div class="p-4 rounded-xl bg-[#1b1f24] border border-dashed border-[#303640] text-center text-xs text-gray-400 leading-relaxed">
+            No sources yet.<br/>Click <strong class="text-blue-300">+ Add</strong> to upload PDFs, YouTube links, web articles, or notes.
+          </div>
+        `;
+        return;
+      }
+
+      sources.forEach((src) => {
+        const checked = selectedSourceIds.has(src.id);
+        const icon = src.source_type.startsWith("pdf")
+          ? "&#128196;"
+          : src.source_type === "youtube"
+            ? "&#127916;"
+            : src.source_type === "web"
+              ? "&#127760;"
+              : "&#128221;";
+
+        const card = document.createElement("div");
+        card.className = `group p-2.5 rounded-xl border transition flex items-start gap-2.5 ${
+          checked ? "bg-[#1e242c] border-blue-500/40" : "bg-[#191c21] border-[#282d35] opacity-70"
+        }`;
+        card.innerHTML = `
+          <input type="checkbox" ${checked ? "checked" : ""} class="source-cb mt-1 accent-blue-500 shrink-0" />
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-medium text-gray-100 line-clamp-2 leading-snug">${icon} ${escapeHtml(src.title)}</div>
+            <div class="text-[10px] text-gray-400 mt-1">${escapeHtml(src.source_type)} &middot; ${src.chunk_count} chunks</div>
+          </div>
+          <button type="button" class="del-src-btn opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400 text-sm px-1 transition" title="Remove source">&times;</button>
+        `;
+
+        card.querySelector(".source-cb").addEventListener("change", (e) => {
+          if (e.target.checked) selectedSourceIds.add(src.id);
+          else selectedSourceIds.delete(src.id);
+          renderSources();
+        });
+
+        card.querySelector(".del-src-btn").addEventListener("click", async () => {
+          if (isStreaming) return;
+          await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/sources/${encodeURIComponent(src.id)}`, {
+            method: "DELETE",
+          });
+          await loadNotebook(activeNotebook.id);
+        });
+
+        sourcesList.appendChild(card);
+      });
+    }
+
+    selectAllSources.addEventListener("change", () => {
+      const sources = activeNotebook?.sources || [];
+      selectedSourceIds = selectAllSources.checked ? new Set(sources.map((s) => s.id)) : new Set();
+      renderSources();
+    });
+
+    function renderGroundedMarkdown(rawText, citations, msgKey) {
+      const citeMap = {};
+      (citations || []).forEach((c) => {
+        const regKey = `${msgKey}_${c.id}`;
+        citationRegistry[regKey] = c;
+        citeMap[String(c.id)] = regKey;
+      });
+      const html = marked.parse(rawText || "");
+      return html.replace(/\[(\d+)\]/g, (match, num) => {
+        const regKey = citeMap[num];
+        if (!regKey) return match;
+        return `<button type="button" onclick="openPassageModal('${regKey}')" class="cite-btn" title="Click to view source passage">${num}</button>`;
+      });
+    }
+
+    function appendMessageBubble(role, content, citations = [], msgKey = "m") {
+      const wrap = document.createElement("div");
+      if (role === "user") {
+        wrap.className = "flex justify-end";
+        wrap.innerHTML = `<div class="max-w-[85%] px-4 py-2.5 rounded-2xl bg-blue-500/20 border border-blue-400/35 text-sm text-white">${escapeHtml(content)}</div>`;
+      } else {
+        wrap.className = "p-4 rounded-2xl bg-[#1a1d22] border border-[#2a2f38] space-y-3";
+        wrap.innerHTML = `
+          <div class="status-line hidden text-xs text-blue-300"></div>
+          <div class="prose-body text-sm">${renderGroundedMarkdown(content, citations, msgKey)}</div>
+          <div class="citations-bar hidden pt-2.5 border-t border-[#262b33] flex flex-wrap gap-1.5"></div>
+        `;
+        if (citations && citations.length) {
+          populateCitationsBar(wrap.querySelector(".citations-bar"), citations, msgKey);
+        }
+      }
+      chatMessages.appendChild(wrap);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return wrap;
+    }
+
+    function populateCitationsBar(barEl, citations, msgKey) {
+      barEl.innerHTML = "";
+      citations.forEach((c) => {
+        const regKey = `${msgKey}_${c.id}`;
+        citationRegistry[regKey] = c;
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "text-[11px] px-2 py-1 rounded-lg bg-[#222730] hover:bg-blue-500/20 border border-[#323945] hover:border-blue-400/50 text-gray-300 hover:text-blue-200 transition max-w-[210px] truncate";
+        chip.textContent = `[${c.id}] ${c.source_title}`;
+        chip.onclick = () => openPassageModal(regKey);
+        barEl.appendChild(chip);
+      });
+      barEl.classList.remove("hidden");
+    }
+
+    function renderChatHistory() {
+      chatMessages.innerHTML = "";
+      citationRegistry = {};
+      const msgs = activeNotebook?.messages || [];
+      if (!msgs.length) {
+        chatMessages.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto py-12">
+            <div class="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-400/35 text-blue-300 text-xl flex items-center justify-center mb-3">&#128218;</div>
+            <h3 class="text-lg font-semibold text-white mb-1">${escapeHtml(activeNotebook?.title || "Notebook")}</h3>
+            <p class="text-xs text-gray-400 leading-relaxed">
+              Add PDFs, YouTube links, web articles, or notes on the left. Every answer is retrieved via hybrid vector search and linked directly to the exact source passage.
+            </p>
+          </div>
+        `;
+        return;
+      }
+      msgs.forEach((m, idx) => appendMessageBubble(m.role, m.content, m.citations || [], `hist_${idx}`));
+    }
+
+    async function loadNotebookList(selectId = null) {
+      const resp = await fetch("/api/notebooks");
+      const data = await resp.json();
+      notebooks = data.notebooks || [];
+      notebookSelect.innerHTML = "";
+      notebooks.forEach((nb) => {
+        const opt = document.createElement("option");
+        opt.value = nb.id;
+        opt.textContent = `${nb.title} (${nb.source_count})`;
+        notebookSelect.appendChild(opt);
+      });
+      const targetId = selectId || (notebooks[0] && notebooks[0].id);
+      if (targetId) {
+        notebookSelect.value = targetId;
+        await loadNotebook(targetId);
+      }
+    }
+
+    async function loadNotebook(nbId) {
+      const resp = await fetch(`/api/notebooks/${encodeURIComponent(nbId)}`);
+      if (!resp.ok) return;
+      activeNotebook = await resp.json();
+      selectedSourceIds = new Set((activeNotebook.sources || []).map((s) => s.id));
+      renderSources();
+      renderChatHistory();
+    }
+
+    notebookSelect.addEventListener("change", () => loadNotebook(notebookSelect.value));
+
+    async function createNewNotebook() {
+      const title = prompt("Enter a name for your new notebook:", "Research Notebook");
+      if (!title || !title.trim()) return;
+      const resp = await fetch("/api/notebooks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: title.trim() }),
+      });
+      const data = await resp.json();
+      if (resp.ok && data.notebook) {
+        await loadNotebookList(data.notebook.id);
+      }
+    }
+
+    async function deleteCurrentNotebook() {
+      if (!activeNotebook || isStreaming) return;
+      if (!confirm(`Delete notebook "${activeNotebook.title}" and all its sources?`)) return;
+      await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}`, { method: "DELETE" });
+      await loadNotebookList();
+    }
+
+    async function clearChatHistory() {
+      if (!activeNotebook || isStreaming) return;
+      await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/messages`, { method: "DELETE" });
+      await loadNotebook(activeNotebook.id);
+    }
+
+    uploadSourceForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const file = sourceFileInput.files?.[0];
+      if (!file || !activeNotebook) {
+        showSourceMsg("Please select a file first.", "");
+        return;
+      }
+      const btn = document.getElementById("uploadSubmitBtn");
+      btn.disabled = true;
+      showSourceMsg("", "Extracting text, chunking, and computing vector embeddings...");
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const resp = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/sources/upload`, {
+          method: "POST",
+          body: fd,
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "Upload failed");
+        sourceFileInput.value = "";
+        chosenFileName.textContent = "Max size 15 MB \u2014 automatically chunked & embedded";
+        closeAddSourceModal();
+        await loadNotebookList(activeNotebook.id);
+      } catch (err) {
+        showSourceMsg(err.message, "");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    urlSourceForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const url = document.getElementById("sourceUrlInput").value.trim();
+      if (!url || !activeNotebook) return;
+      const btn = document.getElementById("urlSubmitBtn");
+      btn.disabled = true;
+      showSourceMsg("", "Fetching webpage or YouTube transcript and indexing chunks...");
+      try {
+        const resp = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/sources/url`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "Failed to fetch URL");
+        document.getElementById("sourceUrlInput").value = "";
+        closeAddSourceModal();
+        await loadNotebookList(activeNotebook.id);
+      } catch (err) {
+        showSourceMsg(err.message, "");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    textSourceForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("sourceTitleInput").value.trim();
+      const content = document.getElementById("sourceTextInput").value.trim();
+      if (!content || !activeNotebook) return;
+      const btn = document.getElementById("textSubmitBtn");
+      btn.disabled = true;
+      showSourceMsg("", "Chunking and embedding your note...");
+      try {
+        const resp = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/sources/text`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, content }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "Failed to add note");
+        document.getElementById("sourceTitleInput").value = "";
+        document.getElementById("sourceTextInput").value = "";
+        closeAddSourceModal();
+        await loadNotebookList(activeNotebook.id);
+      } catch (err) {
+        showSourceMsg(err.message, "");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function fillQuestion(text) {
+      chatInput.value = text;
+      chatInput.focus();
+    }
+
+    async function sendQuestion(question) {
+      const clean = question.trim();
+      if (!clean || !activeNotebook || isStreaming) return;
+
+      if (!activeNotebook.sources?.length) {
+        openAddSourceModal();
+        return;
+      }
+      if (!selectedSourceIds.size) {
+        alert("Check at least one source in the left Sources panel first.");
+        return;
+      }
+
+      if (!activeNotebook.messages?.length) {
+        chatMessages.innerHTML = "";
+      }
+
+      isStreaming = true;
+      chatSendBtn.disabled = true;
+      const msgKey = `live_${Date.now()}`;
+
+      appendMessageBubble("user", clean);
+      const aiBubble = appendMessageBubble("assistant", "", [], msgKey);
+      const statusLine = aiBubble.querySelector(".status-line");
+      const proseBody = aiBubble.querySelector(".prose-body");
+      const citationsBar = aiBubble.querySelector(".citations-bar");
+      statusLine.textContent = "Retrieving top passages...";
+      statusLine.classList.remove("hidden");
+
+      let rawAnswer = "";
+      let activeCitations = [];
+
+      try {
+        const resp = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: clean,
+            selected_source_ids: Array.from(selectedSourceIds),
+          }),
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split("\n\n");
+          buffer = frames.pop();
+
+          for (const frame of frames) {
+            const line = frame.trim();
+            if (!line.startsWith("data:")) continue;
+            const payload = JSON.parse(line.slice(5).trim());
+
+            if (payload.type === "status") {
+              statusLine.textContent = payload.text;
+            } else if (payload.type === "citations") {
+              activeCitations = payload.citations || [];
+              if (activeCitations.length) {
+                populateCitationsBar(citationsBar, activeCitations, msgKey);
+              }
+            } else if (payload.type === "token") {
+              rawAnswer += payload.text;
+              proseBody.innerHTML = renderGroundedMarkdown(rawAnswer, activeCitations, msgKey);
+              chatMessages.scrollTop = chatMessages.scrollHeight;
+            } else if (payload.type === "error") {
+              proseBody.innerHTML = `<div class="text-red-300 text-xs">${escapeHtml(payload.text)}</div>`;
+            } else if (payload.type === "done") {
+              statusLine.classList.add("hidden");
+            }
+          }
+        }
+        activeNotebook.messages = activeNotebook.messages || [];
+        activeNotebook.messages.push({ role: "user", content: clean });
+        activeNotebook.messages.push({ role: "assistant", content: rawAnswer, citations: activeCitations });
+      } catch (err) {
+        statusLine.classList.add("hidden");
+        proseBody.innerHTML = `<div class="text-red-300 text-xs">Connection error: ${escapeHtml(err.message)}</div>`;
+      } finally {
+        statusLine.classList.add("hidden");
+        isStreaming = false;
+        chatSendBtn.disabled = false;
+        chatInput.focus();
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendQuestion(chatInput.value);
+      chatInput.value = "";
+    });
+
+    loadNotebookList();
+  </script>
+</body>
+</html>
