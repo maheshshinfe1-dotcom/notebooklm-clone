@@ -1,3 +1,4 @@
+import base64
 import json
 import sqlite3
 import uuid
@@ -85,6 +86,22 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS podcasts (
+                id TEXT PRIMARY KEY,
+                notebook_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                style TEXT NOT NULL DEFAULT 'deep_dive',
+                summary TEXT NOT NULL DEFAULT '',
+                dialogue_json TEXT NOT NULL DEFAULT '[]',
+                audio_b64 TEXT NOT NULL DEFAULT '',
+                duration_sec REAL NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (notebook_id) REFERENCES notebooks(id) ON DELETE CASCADE
+            )
+            """
+        )
         conn.commit()
     print("[DB] NotebookLM SQLite ready (notebooks.db)")
 
@@ -157,6 +174,17 @@ def get_notebook(notebook_id: str) -> dict | None:
                 (notebook_id,),
             ).fetchall()
         ]
+        pod_rows = conn.execute(
+            """
+            SELECT id, notebook_id, title, style, summary, dialogue_json,
+                   CASE WHEN length(audio_b64) > 0 THEN 1 ELSE 0 END AS has_audio,
+                   duration_sec, created_at
+            FROM podcasts
+            WHERE notebook_id = ?
+            ORDER BY created_at DESC
+            """,
+            (notebook_id,),
+        ).fetchall()
 
         messages = [
             {
@@ -168,10 +196,26 @@ def get_notebook(notebook_id: str) -> dict | None:
             }
             for r in msg_rows
         ]
+        podcasts = [
+            {
+                "id": r["id"],
+                "notebook_id": r["notebook_id"],
+                "title": r["title"],
+                "style": r["style"],
+                "summary": r["summary"],
+                "dialogue": json.loads(r["dialogue_json"] or "[]"),
+                "has_audio": bool(r["has_audio"]),
+                "duration_sec": r["duration_sec"],
+                "created_at": r["created_at"],
+            }
+            for r in pod_rows
+        ]
+
         result = dict(nb)
         result["sources"] = sources
         result["messages"] = messages
         result["notes"] = notes
+        result["podcasts"] = podcasts
         return result
 
 
@@ -327,6 +371,63 @@ def delete_note(notebook_id: str, note_id: str) -> bool:
         cur = conn.execute(
             "DELETE FROM notes WHERE id = ? AND notebook_id = ?",
             (note_id, notebook_id),
+        )
+        conn.commit()
+        return cur.rowcount > 0
+
+
+def create_podcast(
+    notebook_id: str,
+    title: str,
+    style: str,
+    summary: str,
+    dialogue: list[dict],
+    audio_bytes: bytes,
+    duration_sec: float,
+) -> dict:
+    pod_id = "pod_" + uuid.uuid4().hex[:10]
+    clean_title = (title.strip()[:120] or "Audio Overview")
+    audio_b64 = base64.b64encode(audio_bytes).decode("ascii") if audio_bytes else ""
+    now = _now_iso()
+    with _conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO podcasts (id, notebook_id, title, style, summary, dialogue_json, audio_b64, duration_sec, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (pod_id, notebook_id, clean_title, style, summary, json.dumps(dialogue), audio_b64, duration_sec, now),
+        )
+        conn.execute("UPDATE notebooks SET updated_at = ? WHERE id = ?", (now, notebook_id))
+        conn.commit()
+    return {
+        "id": pod_id,
+        "notebook_id": notebook_id,
+        "title": clean_title,
+        "style": style,
+        "summary": summary,
+        "dialogue": dialogue,
+        "has_audio": bool(audio_bytes),
+        "duration_sec": duration_sec,
+        "created_at": now,
+    }
+
+
+def get_podcast_audio(notebook_id: str, podcast_id: str) -> tuple[str, bytes] | None:
+    with _conn() as conn:
+        row = conn.execute(
+            "SELECT title, audio_b64 FROM podcasts WHERE id = ? AND notebook_id = ?",
+            (podcast_id, notebook_id),
+        ).fetchone()
+        if not row or not row["audio_b64"]:
+            return None
+        return row["title"], base64.b64decode(row["audio_b64"].encode("ascii"))
+
+
+def delete_podcast(notebook_id: str, podcast_id: str) -> bool:
+    with _conn() as conn:
+        cur = conn.execute(
+            "DELETE FROM podcasts WHERE id = ? AND notebook_id = ?",
+            (podcast_id, notebook_id),
         )
         conn.commit()
         return cur.rowcount > 0

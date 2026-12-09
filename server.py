@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import re
 from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -23,6 +24,14 @@ from notebook_db import (
     clear_messages,
     create_note,
     delete_note,
+    create_podcast,
+    get_podcast_audio,
+    delete_podcast,
+)
+from podcast_engine import (
+    PODCAST_STYLES,
+    generate_podcast_script,
+    synthesize_podcast_audio,
 )
 from rag_engine import (
     extract_file_text,
@@ -168,6 +177,12 @@ class CreateNoteRequest(BaseModel):
     title: str
     content: str
     note_type: str = "note"
+
+
+class PodcastGenerateRequest(BaseModel):
+    style: str = "deep_dive"
+    custom_focus: str = ""
+    selected_source_ids: list[str] = []
 
 
 def sse_event(payload: dict) -> str:
@@ -472,6 +487,79 @@ async def api_delete_note(notebook_id: str, note_id: str):
     deleted = await asyncio.to_thread(delete_note, notebook_id, note_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Note not found")
+    return {"deleted": True}
+
+
+# ==========================================
+# AUDIO OVERVIEW (TWO-HOST AI PODCAST)
+# ==========================================
+@app.post("/api/notebooks/{notebook_id}/podcast/generate")
+async def api_generate_podcast(notebook_id: str, req: PodcastGenerateRequest):
+    nb = await asyncio.to_thread(get_notebook, notebook_id)
+    if not nb:
+        raise HTTPException(status_code=404, detail="Notebook not found")
+    if not nb["sources"]:
+        raise HTTPException(status_code=400, detail="Add at least one source before generating an Audio Overview.")
+
+    style = req.style if req.style in PODCAST_STYLES else "deep_dive"
+    selected_ids = req.selected_source_ids or [s["id"] for s in nb["sources"]]
+    chunks = await asyncio.to_thread(get_chunks_for_sources, notebook_id, selected_ids)
+    if not chunks:
+        raise HTTPException(status_code=400, detail="No text chunks found for the selected sources.")
+
+    source_titles = sorted({c["source_title"] for c in chunks})
+    context_text = collect_studio_context(chunks, max_chars=22000)
+
+    try:
+        script = await asyncio.to_thread(
+            generate_podcast_script,
+            ai_client,
+            FLASH_MODELS,
+            context_text,
+            source_titles,
+            style,
+            req.custom_focus,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Podcast script generation failed: {e}")
+
+    audio_bytes, timed_dialogue, total_duration = await synthesize_podcast_audio(script["dialogue"])
+    saved = await asyncio.to_thread(
+        create_podcast,
+        notebook_id,
+        script["title"],
+        style,
+        script["summary"],
+        timed_dialogue,
+        audio_bytes,
+        total_duration,
+    )
+    return {"podcast": saved}
+
+
+@app.get("/api/notebooks/{notebook_id}/podcasts/{podcast_id}/audio")
+async def api_get_podcast_audio(notebook_id: str, podcast_id: str, download: int = 0):
+    result = await asyncio.to_thread(get_podcast_audio, notebook_id, podcast_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="Podcast audio not found")
+    title, audio_bytes = result
+    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:50] or "audio-overview"
+    disposition = "attachment" if download else "inline"
+    return Response(
+        content=audio_bytes,
+        media_type="audio/mpeg",
+        headers={
+            "Content-Disposition": f'{disposition}; filename="{slug}.mp3"',
+            "Cache-Control": "no-cache",
+        },
+    )
+
+
+@app.delete("/api/notebooks/{notebook_id}/podcasts/{podcast_id}")
+async def api_delete_podcast(notebook_id: str, podcast_id: str):
+    deleted = await asyncio.to_thread(delete_podcast, notebook_id, podcast_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Podcast not found")
     return {"deleted": True}
 
 

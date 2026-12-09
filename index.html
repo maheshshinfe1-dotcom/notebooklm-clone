@@ -58,6 +58,15 @@
       background: #3b82f6;
       color: #ffffff;
     }
+    .transcript-line-active {
+      background: rgba(139, 92, 246, 0.18) !important;
+      border-color: rgba(167, 139, 250, 0.6) !important;
+    }
+    audio {
+      width: 100%;
+      height: 36px;
+      filter: invert(0.88) hue-rotate(180deg);
+    }
   </style>
 </head>
 <body class="h-screen flex flex-col overflow-hidden">
@@ -153,12 +162,12 @@
       </form>
     </main>
 
-    <!-- RIGHT PANEL: Active Studio -->
+    <!-- RIGHT PANEL: Active Studio + Audio Overview -->
     <aside class="lg:col-span-3 border-l border-[#262a30] bg-[#16191d] hidden lg:flex flex-col min-h-0">
       <div class="p-3.5 border-b border-[#262a30] flex items-center justify-between">
         <div>
           <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Studio</h2>
-          <div class="text-[11px] text-gray-500 mt-0.5">Deep synthesis &amp; saved notes</div>
+          <div class="text-[11px] text-gray-500 mt-0.5">Audio Overview &amp; saved notes</div>
         </div>
         <button type="button" onclick="openNewNoteModal()" class="text-xs font-medium px-2.5 py-1 rounded-full bg-[#22262c] hover:bg-blue-500/20 border border-[#363d47] hover:border-blue-400/50 text-blue-300 transition">
           + Note
@@ -166,15 +175,65 @@
       </div>
 
       <div class="p-3.5 space-y-3.5 overflow-y-auto flex-1">
-        <!-- Milestone 3 Preview -->
-        <div class="p-3 rounded-2xl bg-gradient-to-br from-blue-500/15 to-purple-500/10 border border-blue-400/30">
-          <div class="flex items-center justify-between mb-1">
+
+        <!-- AUDIO OVERVIEW STUDIO (Two-Host Podcast) -->
+        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-blue-500/15 via-purple-500/10 to-[#181b21] border border-purple-400/35 space-y-2.5">
+          <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-white">&#127911; Audio Overview</span>
-            <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/30">Milestone 3</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/35">Alex &amp; Maya</span>
           </div>
-          <p class="text-[11px] text-gray-300 leading-relaxed">
-            Two-host AI podcast discussion with MP3 playback coming next.
-          </p>
+
+          <div class="grid grid-cols-3 gap-1 text-[11px]">
+            <button type="button" data-pod-style="brief" onclick="selectPodcastStyle('brief')" class="pod-style-btn py-1 rounded-lg bg-[#14171d] border border-[#2c3240] text-gray-300 hover:text-white transition">Brief</button>
+            <button type="button" data-pod-style="deep_dive" onclick="selectPodcastStyle('deep_dive')" class="pod-style-btn py-1 rounded-lg bg-purple-500/25 border border-purple-400/60 text-purple-100 font-medium transition">Deep Dive</button>
+            <button type="button" data-pod-style="debate" onclick="selectPodcastStyle('debate')" class="pod-style-btn py-1 rounded-lg bg-[#14171d] border border-[#2c3240] text-gray-300 hover:text-white transition">Debate</button>
+          </div>
+
+          <input
+            id="podcastFocusInput"
+            type="text"
+            placeholder="Optional focus (e.g. deductions &amp; takeaways)..."
+            class="w-full px-2.5 py-1.5 rounded-xl bg-[#13161b] border border-[#2c3240] focus:border-purple-400 text-[11px] text-white placeholder-gray-500 focus:outline-none"
+          />
+
+          <button
+            id="generatePodcastBtn"
+            type="button"
+            onclick="generatePodcast()"
+            class="w-full py-2 rounded-xl bg-purple-500 hover:bg-purple-400 disabled:opacity-45 text-white font-semibold text-xs transition"
+          >
+            &#127897;&#65039; Generate Two-Host Podcast
+          </button>
+
+          <div id="podcastStatus" class="hidden p-2 rounded-lg bg-purple-500/15 border border-purple-400/35 text-[11px] text-purple-200"></div>
+          <div id="podcastError" class="hidden p-2 rounded-lg bg-red-500/10 border border-red-500/35 text-[11px] text-red-300"></div>
+
+          <!-- Active Podcast Mini-Player -->
+          <div id="podcastMiniPlayer" class="hidden pt-2 border-t border-purple-400/20 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div id="miniPodTitle" class="text-xs font-semibold text-white truncate"></div>
+                <div id="miniPodMeta" class="text-[10px] text-purple-200/80"></div>
+              </div>
+              <button type="button" onclick="openPodcastModal()" class="shrink-0 text-[10px] px-2 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/40 text-purple-100 transition">
+                Transcript &#8599;
+              </button>
+            </div>
+            <audio id="miniAudioEl" controls preload="metadata"></audio>
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="setAudioSpeed(1)" class="speed-btn text-[10px] px-1.5 py-0.5 rounded bg-[#222630] text-gray-300">1x</button>
+                <button type="button" onclick="setAudioSpeed(1.25)" class="speed-btn text-[10px] px-1.5 py-0.5 rounded bg-[#222630] text-gray-300">1.25x</button>
+                <button type="button" onclick="setAudioSpeed(1.5)" class="speed-btn text-[10px] px-1.5 py-0.5 rounded bg-[#222630] text-gray-300">1.5x</button>
+              </div>
+              <a id="miniPodDownload" href="#" class="text-[10px] px-2 py-0.5 rounded-lg bg-[#222630] hover:bg-[#2d3340] border border-[#343b48] text-gray-200 transition">
+                &#11015;&#65039; MP3
+              </a>
+            </div>
+          </div>
+
+          <!-- Saved Episodes Switcher -->
+          <div id="podcastEpisodesList" class="hidden pt-2 border-t border-purple-400/20 space-y-1.5"></div>
         </div>
 
         <!-- Active Studio Generators -->
@@ -215,6 +274,46 @@
         </div>
       </div>
     </aside>
+  </div>
+
+  <!-- Synced Podcast Player & Transcript Modal -->
+  <div id="podcastModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closePodcastModal()">
+    <div class="w-full max-w-2xl bg-[#1b1f24] border border-purple-400/35 rounded-2xl p-5 shadow-2xl flex flex-col max-h-[88vh]" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-3 pb-3 mb-3 border-b border-[#292e36]">
+        <div class="min-w-0">
+          <div id="podModalBadge" class="inline-block text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/35 text-purple-200 mb-1"></div>
+          <h3 id="podModalTitle" class="text-base font-semibold text-white"></h3>
+          <p id="podModalSummary" class="text-xs text-gray-400 mt-1"></p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <a id="podModalDownload" href="#" class="text-xs px-2.5 py-1.5 rounded-lg bg-[#242931] hover:bg-[#2d3440] border border-[#353c48] text-gray-200 transition">&#11015;&#65039; MP3</a>
+          <button id="podModalCopyBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-[#242931] hover:bg-[#2d3440] border border-[#353c48] text-gray-200 transition">Copy Script</button>
+          <button id="podModalDeleteBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-[#242931] hover:bg-red-500/20 border border-[#353c48] hover:border-red-500/40 text-gray-300 hover:text-red-300 transition">Delete</button>
+          <button type="button" onclick="closePodcastModal()" class="w-8 h-8 rounded-full bg-[#262b33] hover:bg-[#323944] text-gray-300 text-lg flex items-center justify-center">&times;</button>
+        </div>
+      </div>
+
+      <div id="podModalAudioWrap" class="mb-3 p-3 rounded-xl bg-[#13161b] border border-[#2a2f3a] space-y-2">
+        <audio id="modalAudioEl" controls preload="metadata"></audio>
+        <div class="flex items-center justify-between text-[11px] text-gray-400">
+          <span>Click any dialogue turn below to jump directly to that moment.</span>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="setAudioSpeed(1)" class="px-1.5 py-0.5 rounded bg-[#222630] text-gray-200">1x</button>
+            <button type="button" onclick="setAudioSpeed(1.25)" class="px-1.5 py-0.5 rounded bg-[#222630] text-gray-200">1.25x</button>
+            <button type="button" onclick="setAudioSpeed(1.5)" class="px-1.5 py-0.5 rounded bg-[#222630] text-gray-200">1.5x</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="podModalFallbackWrap" class="hidden mb-3 p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 flex items-center justify-between gap-2 text-xs text-amber-200">
+        <span>Cloud TTS audio unavailable for this episode. Play using built-in browser voices:</span>
+        <button id="browserSpeakBtn" type="button" onclick="toggleBrowserSpeech()" class="shrink-0 px-3 py-1 rounded-lg bg-amber-500 text-black font-semibold text-xs">
+          &#9654;&#65039; Play Voices
+        </button>
+      </div>
+
+      <div id="podTranscriptList" class="overflow-y-auto space-y-2 pr-1 flex-1"></div>
+    </div>
   </div>
 
   <!-- Add Source Modal -->
@@ -342,6 +441,30 @@
     const studioStatus = document.getElementById("studioStatus");
     const studioError = document.getElementById("studioError");
 
+    const podcastFocusInput = document.getElementById("podcastFocusInput");
+    const generatePodcastBtn = document.getElementById("generatePodcastBtn");
+    const podcastStatus = document.getElementById("podcastStatus");
+    const podcastError = document.getElementById("podcastError");
+    const podcastMiniPlayer = document.getElementById("podcastMiniPlayer");
+    const miniPodTitle = document.getElementById("miniPodTitle");
+    const miniPodMeta = document.getElementById("miniPodMeta");
+    const miniAudioEl = document.getElementById("miniAudioEl");
+    const miniPodDownload = document.getElementById("miniPodDownload");
+    const podcastEpisodesList = document.getElementById("podcastEpisodesList");
+
+    const podcastModal = document.getElementById("podcastModal");
+    const podModalBadge = document.getElementById("podModalBadge");
+    const podModalTitle = document.getElementById("podModalTitle");
+    const podModalSummary = document.getElementById("podModalSummary");
+    const podModalDownload = document.getElementById("podModalDownload");
+    const podModalCopyBtn = document.getElementById("podModalCopyBtn");
+    const podModalDeleteBtn = document.getElementById("podModalDeleteBtn");
+    const podModalAudioWrap = document.getElementById("podModalAudioWrap");
+    const podModalFallbackWrap = document.getElementById("podModalFallbackWrap");
+    const modalAudioEl = document.getElementById("modalAudioEl");
+    const podTranscriptList = document.getElementById("podTranscriptList");
+    const browserSpeakBtn = document.getElementById("browserSpeakBtn");
+
     const addSourceModal = document.getElementById("addSourceModal");
     const addSourceError = document.getElementById("addSourceError");
     const addSourceStatus = document.getElementById("addSourceStatus");
@@ -375,18 +498,35 @@
       note: { label: "Note", icon: "\uD83D\uDCDD" },
     };
 
+    const POD_STYLE_LABELS = {
+      brief: "Quick Brief",
+      deep_dive: "Deep Dive",
+      debate: "Debate",
+    };
+
     let notebooks = [];
     let activeNotebook = null;
     let selectedSourceIds = new Set();
+    let selectedPodcastStyle = "deep_dive";
+    let activePodcast = null;
     let isStreaming = false;
     let isGeneratingStudio = false;
+    let isGeneratingPodcast = false;
     let citationRegistry = {};
     let openViewerNote = null;
+    let isBrowserSpeaking = false;
 
     function escapeHtml(text) {
       const div = document.createElement("div");
       div.textContent = text ?? "";
       return div.innerHTML;
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, "0")}`;
     }
 
     function slugify(text) {
@@ -403,6 +543,265 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // ==========================================
+    // AUDIO OVERVIEW (TWO-HOST PODCAST)
+    // ==========================================
+    function selectPodcastStyle(style) {
+      selectedPodcastStyle = style;
+      document.querySelectorAll(".pod-style-btn").forEach((btn) => {
+        const active = btn.dataset.podStyle === style;
+        btn.className = active
+          ? "pod-style-btn py-1 rounded-lg bg-purple-500/25 border border-purple-400/60 text-purple-100 font-medium transition"
+          : "pod-style-btn py-1 rounded-lg bg-[#14171d] border border-[#2c3240] text-gray-300 hover:text-white transition";
+      });
+    }
+
+    function setAudioSpeed(rate) {
+      miniAudioEl.playbackRate = rate;
+      modalAudioEl.playbackRate = rate;
+    }
+
+    function getAudioUrl(podcast, download = false) {
+      if (!activeNotebook || !podcast) return "#";
+      const base = `/api/notebooks/${encodeURIComponent(activeNotebook.id)}/podcasts/${encodeURIComponent(podcast.id)}/audio`;
+      return download ? `${base}?download=1` : base;
+    }
+
+    function selectActivePodcast(podcast) {
+      activePodcast = podcast || null;
+      if (!activePodcast) {
+        podcastMiniPlayer.classList.add("hidden");
+        miniAudioEl.removeAttribute("src");
+        miniAudioEl.load();
+        return;
+      }
+      miniPodTitle.textContent = activePodcast.title;
+      const styleLbl = POD_STYLE_LABELS[activePodcast.style] || "Deep Dive";
+      miniPodMeta.textContent = `${styleLbl} \u00B7 ${formatTime(activePodcast.duration_sec)} \u00B7 ${(activePodcast.dialogue || []).length} turns`;
+
+      if (activePodcast.has_audio) {
+        miniAudioEl.classList.remove("hidden");
+        miniAudioEl.src = getAudioUrl(activePodcast, false);
+        miniPodDownload.href = getAudioUrl(activePodcast, true);
+        miniPodDownload.classList.remove("hidden");
+      } else {
+        miniAudioEl.classList.add("hidden");
+        miniPodDownload.classList.add("hidden");
+      }
+      podcastMiniPlayer.classList.remove("hidden");
+      renderPodcastEpisodes();
+    }
+
+    function renderPodcastEpisodes() {
+      const pods = activeNotebook?.podcasts || [];
+      if (pods.length <= 1) {
+        podcastEpisodesList.classList.add("hidden");
+        podcastEpisodesList.innerHTML = "";
+        return;
+      }
+      podcastEpisodesList.classList.remove("hidden");
+      podcastEpisodesList.innerHTML = `<div class="text-[10px] uppercase tracking-wider text-purple-200/70">Saved Episodes (${pods.length})</div>`;
+      pods.forEach((p) => {
+        const isCurrent = activePodcast && activePodcast.id === p.id;
+        const row = document.createElement("div");
+        row.className = `flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg text-[11px] cursor-pointer transition ${
+          isCurrent ? "bg-purple-500/20 text-white border border-purple-400/40" : "bg-[#14171d] text-gray-300 hover:bg-[#1d212b]"
+        }`;
+        row.innerHTML = `<span class="truncate flex-1">&#127911; ${escapeHtml(p.title)}</span><span class="text-[10px] text-gray-400 shrink-0">${formatTime(p.duration_sec)}</span>`;
+        row.onclick = () => selectActivePodcast(p);
+        podcastEpisodesList.appendChild(row);
+      });
+    }
+
+    function renderPodcastSection() {
+      const pods = activeNotebook?.podcasts || [];
+      if (pods.length) {
+        const keep = activePodcast && pods.find((p) => p.id === activePodcast.id);
+        selectActivePodcast(keep || pods[0]);
+      } else {
+        selectActivePodcast(null);
+        podcastEpisodesList.classList.add("hidden");
+      }
+    }
+
+    async function generatePodcast() {
+      if (!activeNotebook || isGeneratingPodcast) return;
+      podcastError.classList.add("hidden");
+
+      if (!activeNotebook.sources?.length) {
+        openAddSourceModal();
+        return;
+      }
+      if (!selectedSourceIds.size) {
+        podcastError.textContent = "Check at least one source in the Sources panel first.";
+        podcastError.classList.remove("hidden");
+        return;
+      }
+
+      isGeneratingPodcast = true;
+      generatePodcastBtn.disabled = true;
+      podcastStatus.textContent = "Writing Alex & Maya script + synthesizing dual neural voices (~10-20s)...";
+      podcastStatus.classList.remove("hidden");
+
+      try {
+        const resp = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/podcast/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            style: selectedPodcastStyle,
+            custom_focus: podcastFocusInput.value.trim(),
+            selected_source_ids: Array.from(selectedSourceIds),
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || `Failed (HTTP ${resp.status})`);
+
+        activeNotebook.podcasts = [data.podcast, ...(activeNotebook.podcasts || [])];
+        podcastFocusInput.value = "";
+        selectActivePodcast(data.podcast);
+        openPodcastModal();
+      } catch (err) {
+        podcastError.textContent = err.message;
+        podcastError.classList.remove("hidden");
+      } finally {
+        podcastStatus.classList.add("hidden");
+        isGeneratingPodcast = false;
+        generatePodcastBtn.disabled = false;
+      }
+    }
+
+    function openPodcastModal() {
+      if (!activePodcast) return;
+      miniAudioEl.pause();
+      stopBrowserSpeech();
+
+      const styleLbl = POD_STYLE_LABELS[activePodcast.style] || "Deep Dive";
+      podModalBadge.textContent = `\uD83C\uDFA7 ${styleLbl} \u00B7 ${formatTime(activePodcast.duration_sec)}`;
+      podModalTitle.textContent = activePodcast.title;
+      podModalSummary.textContent = activePodcast.summary || "";
+      podModalCopyBtn.textContent = "Copy Script";
+
+      if (activePodcast.has_audio) {
+        podModalAudioWrap.classList.remove("hidden");
+        podModalFallbackWrap.classList.add("hidden");
+        podModalDownload.classList.remove("hidden");
+        podModalDownload.href = getAudioUrl(activePodcast, true);
+        modalAudioEl.src = getAudioUrl(activePodcast, false);
+      } else {
+        podModalAudioWrap.classList.add("hidden");
+        podModalFallbackWrap.classList.remove("hidden");
+        podModalDownload.classList.add("hidden");
+        modalAudioEl.removeAttribute("src");
+      }
+
+      podTranscriptList.innerHTML = "";
+      (activePodcast.dialogue || []).forEach((line, idx) => {
+        const isAlex = line.speaker === "Alex";
+        const row = document.createElement("button");
+        row.type = "button";
+        row.dataset.index = String(idx);
+        row.dataset.start = String(line.start || 0);
+        row.dataset.end = String(line.end || 0);
+        row.className = "transcript-row w-full text-left p-3 rounded-xl bg-[#14171c] hover:bg-[#1c2129] border border-[#282e38] transition flex items-start gap-3";
+        row.innerHTML = `
+          <div class="shrink-0 w-14 pt-0.5">
+            <span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+              isAlex ? "bg-blue-500/20 text-blue-300 border border-blue-400/35" : "bg-pink-500/20 text-pink-300 border border-pink-400/35"
+            }">${escapeHtml(line.speaker)}</span>
+            <div class="text-[10px] text-gray-500 mt-1 pl-1">${formatTime(line.start)}</div>
+          </div>
+          <div class="text-xs sm:text-sm text-gray-200 leading-relaxed flex-1">${escapeHtml(line.text)}</div>
+        `;
+        row.onclick = () => {
+          if (activePodcast.has_audio) {
+            modalAudioEl.currentTime = Number(line.start || 0);
+            modalAudioEl.play().catch(() => {});
+          }
+        };
+        podTranscriptList.appendChild(row);
+      });
+
+      podcastModal.classList.remove("hidden");
+    }
+
+    function closePodcastModal() {
+      modalAudioEl.pause();
+      stopBrowserSpeech();
+      podcastModal.classList.add("hidden");
+    }
+
+    modalAudioEl.addEventListener("timeupdate", () => {
+      const t = modalAudioEl.currentTime;
+      const rows = podTranscriptList.querySelectorAll(".transcript-row");
+      rows.forEach((row) => {
+        const s = Number(row.dataset.start || 0);
+        const e = Number(row.dataset.end || 0);
+        const active = t >= s && t < e;
+        row.classList.toggle("transcript-line-active", active);
+      });
+    });
+
+    podModalCopyBtn.addEventListener("click", async () => {
+      if (!activePodcast) return;
+      const scriptText = `# ${activePodcast.title}\n\n` + (activePodcast.dialogue || []).map((l) => `**${l.speaker}:** ${l.text}`).join("\n\n");
+      try {
+        await navigator.clipboard.writeText(scriptText);
+        podModalCopyBtn.textContent = "Copied \u2713";
+        setTimeout(() => (podModalCopyBtn.textContent = "Copy Script"), 1500);
+      } catch {}
+    });
+
+    podModalDeleteBtn.addEventListener("click", async () => {
+      if (!activePodcast || !activeNotebook) return;
+      const idToDelete = activePodcast.id;
+      await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/podcasts/${encodeURIComponent(idToDelete)}`, {
+        method: "DELETE",
+      });
+      activeNotebook.podcasts = (activeNotebook.podcasts || []).filter((p) => p.id !== idToDelete);
+      closePodcastModal();
+      activePodcast = null;
+      renderPodcastSection();
+    });
+
+    function stopBrowserSpeech() {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      isBrowserSpeaking = false;
+      browserSpeakBtn.textContent = "\u25B6\uFE0F Play Voices";
+    }
+
+    function toggleBrowserSpeech() {
+      if (!("speechSynthesis" in window) || !activePodcast) return;
+      if (isBrowserSpeaking) {
+        stopBrowserSpeech();
+        return;
+      }
+      isBrowserSpeaking = true;
+      browserSpeakBtn.textContent = "\u23F9\uFE0F Stop";
+      const lines = activePodcast.dialogue || [];
+      let idx = 0;
+      const speakNext = () => {
+        if (!isBrowserSpeaking || idx >= lines.length) {
+          stopBrowserSpeech();
+          return;
+        }
+        const line = lines[idx];
+        const utter = new SpeechSynthesisUtterance(line.text);
+        utter.pitch = line.speaker === "Maya" ? 1.12 : 0.92;
+        utter.rate = 1.02;
+        podTranscriptList.querySelectorAll(".transcript-row").forEach((r, i) => {
+          r.classList.toggle("transcript-line-active", i === idx);
+        });
+        utter.onend = () => {
+          idx += 1;
+          speakNext();
+        };
+        window.speechSynthesis.speak(utter);
+      };
+      speakNext();
     }
 
     function openPassageModal(key) {
@@ -498,6 +897,7 @@
         closePassageModal();
         closeNewNoteModal();
         closeNoteViewer();
+        closePodcastModal();
       }
     });
 
@@ -794,7 +1194,7 @@
             <div class="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-400/35 text-blue-300 text-xl flex items-center justify-center mb-3">&#128218;</div>
             <h3 class="text-lg font-semibold text-white mb-1">${escapeHtml(activeNotebook?.title || "Notebook")}</h3>
             <p class="text-xs text-gray-400 leading-relaxed">
-              Add PDFs, YouTube links, web articles, or notes on the left. Ask grounded questions here, or use the Studio panel on the right to generate Study Guides, Briefings, FAQs, and Timelines.
+              Add PDFs, YouTube links, web articles, or notes on the left. Ask grounded questions here, or use Studio on the right to generate a Two-Host AI Podcast, Study Guide, Briefing, FAQ, or Timeline.
             </p>
           </div>
         `;
@@ -829,10 +1229,12 @@
       const resp = await fetch(`/api/notebooks/${encodeURIComponent(nbId)}`);
       if (!resp.ok) return;
       activeNotebook = await resp.json();
+      activePodcast = null;
       selectedSourceIds = new Set((activeNotebook.sources || []).map((s) => s.id));
       renderSources();
       renderChatHistory();
       renderNotes();
+      renderPodcastSection();
     }
 
     notebookSelect.addEventListener("change", () => loadNotebook(notebookSelect.value));

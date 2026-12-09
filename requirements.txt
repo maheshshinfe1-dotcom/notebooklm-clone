@@ -6,3 +6,4 @@ google-genai
 pypdf
 python-multipart
 youtube-transcript-api
+edge-tts>=7.3.1
