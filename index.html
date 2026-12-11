@@ -7,92 +7,56 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
-    body {
-      background: #131517;
-      color: #e6e8eb;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    }
-    .prose-body h1, .prose-body h2, .prose-body h3 {
-      color: #ffffff;
-      font-weight: 600;
-      margin-top: 0.95rem;
-      margin-bottom: 0.45rem;
-    }
-    .prose-body h2 { font-size: 1.08rem; }
-    .prose-body h3 { font-size: 0.98rem; }
-    .prose-body p { margin-bottom: 0.7rem; line-height: 1.65; color: #d5d9df; }
-    .prose-body ul, .prose-body ol { margin-left: 1.2rem; margin-bottom: 0.75rem; }
-    .prose-body ul { list-style-type: disc; }
-    .prose-body ol { list-style-type: decimal; }
-    .prose-body li { margin-bottom: 0.35rem; line-height: 1.6; color: #d5d9df; }
-    .prose-body strong { color: #ffffff; }
-    .prose-body table { width: 100%; border-collapse: collapse; margin: 0.8rem 0; font-size: 0.85rem; }
-    .prose-body th, .prose-body td { border: 1px solid #2e343e; padding: 0.45rem 0.6rem; text-align: left; }
-    .prose-body th { background: #1e232a; color: #ffffff; }
-    .prose-body code {
-      background: #23272d;
-      padding: 0.1rem 0.35rem;
-      border-radius: 0.3rem;
-      font-size: 0.86em;
-      color: #93c5fd;
-    }
-    .cite-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 1.2rem;
-      height: 1.2rem;
-      padding: 0 0.32rem;
-      margin: 0 0.12rem;
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: #93c5fd;
-      background: rgba(59, 130, 246, 0.16);
-      border: 1px solid rgba(59, 130, 246, 0.45);
-      border-radius: 9999px;
-      vertical-align: super;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .cite-btn:hover {
-      background: #3b82f6;
-      color: #ffffff;
-    }
-    .transcript-line-active {
-      background: rgba(139, 92, 246, 0.18) !important;
-      border-color: rgba(167, 139, 250, 0.6) !important;
-    }
-    audio {
-      width: 100%;
-      height: 36px;
-      filter: invert(0.88) hue-rotate(180deg);
-    }
+    body { background:#131517; color:#e6e8eb; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif; }
+    .prose-body h1,.prose-body h2,.prose-body h3 { color:#fff; font-weight:600; margin-top:.9rem; margin-bottom:.4rem; }
+    .prose-body h2 { font-size:1.08rem; } .prose-body h3 { font-size:.98rem; }
+    .prose-body p { margin-bottom:.7rem; line-height:1.65; color:#d5d9df; }
+    .prose-body ul,.prose-body ol { margin-left:1.2rem; margin-bottom:.75rem; }
+    .prose-body ul { list-style-type:disc; } .prose-body ol { list-style-type:decimal; }
+    .prose-body li { margin-bottom:.35rem; line-height:1.6; color:#d5d9df; }
+    .prose-body strong { color:#fff; }
+    .prose-body table { width:100%; border-collapse:collapse; margin:.8rem 0; font-size:.85rem; }
+    .prose-body th,.prose-body td { border:1px solid #2e343e; padding:.45rem .6rem; text-align:left; }
+    .prose-body th { background:#1e232a; color:#fff; }
+    .prose-body code { background:#23272d; padding:.1rem .35rem; border-radius:.3rem; font-size:.86em; color:#93c5fd; }
+    .cite-btn { display:inline-flex; align-items:center; justify-content:center; min-width:1.2rem; height:1.2rem; padding:0 .32rem; margin:0 .12rem; font-size:.7rem; font-weight:600; color:#93c5fd; background:rgba(59,130,246,.16); border:1px solid rgba(59,130,246,.45); border-radius:9999px; vertical-align:super; cursor:pointer; }
+    .cite-btn:hover { background:#3b82f6; color:#fff; }
+    .transcript-line-active { background:rgba(139,92,246,.18)!important; border-color:rgba(167,139,250,.6)!important; }
+    audio { width:100%; height:36px; filter:invert(.88) hue-rotate(180deg); }
   </style>
 </head>
 <body class="h-screen flex flex-col overflow-hidden">
 
   <!-- Top Navigation Header -->
-  <header class="h-14 shrink-0 border-b border-[#262a30] bg-[#181b1f] px-4 flex items-center justify-between gap-3">
-    <div class="flex items-center gap-3 min-w-0">
-      <div class="w-8 h-8 rounded-xl bg-blue-500/20 border border-blue-400/40 text-blue-300 font-bold text-sm flex items-center justify-center shrink-0">
-        N
+  <header class="h-14 shrink-0 border-b border-[#262a30] bg-[#181b1f] px-4 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <a href="/" class="w-8 h-8 rounded-xl bg-blue-500/20 border border-blue-400/40 text-blue-300 font-bold text-sm flex items-center justify-center shrink-0">N</a>
+      <span class="font-semibold text-sm sm:text-base text-white tracking-tight shrink-0 hidden sm:inline">NotebookLM Clone</span>
+      <span class="text-gray-600 hidden sm:inline">/</span>
+      <select id="notebookSelect" class="bg-[#22262c] border border-[#333942] rounded-lg px-2.5 py-1 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-400 max-w-[200px] truncate"></select>
+      <div id="sharedHeaderInfo" class="hidden flex items-center gap-2 min-w-0">
+        <span id="sharedTitleLabel" class="text-sm font-semibold text-white truncate"></span>
+        <span id="sharedOwnerBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/40 text-purple-200 shrink-0">Read-Only</span>
       </div>
-      <span class="font-semibold text-sm sm:text-base text-white tracking-tight shrink-0">NotebookLM Clone</span>
-      <span class="text-gray-600">/</span>
-      <select id="notebookSelect" class="bg-[#22262c] border border-[#333942] rounded-lg px-2.5 py-1 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-400 max-w-[220px] truncate"></select>
     </div>
 
-    <div class="flex items-center gap-2 shrink-0">
-      <button type="button" onclick="createNewNotebook()" class="text-xs font-medium px-3 py-1.5 rounded-full bg-blue-500 hover:bg-blue-400 text-[#0c1118] transition">
-        + New Notebook
-      </button>
-      <button type="button" onclick="deleteCurrentNotebook()" class="text-xs px-2.5 py-1.5 rounded-full bg-[#22262c] hover:bg-red-500/20 border border-[#333942] hover:border-red-500/40 text-gray-300 hover:text-red-300 transition" title="Delete current notebook">
-        Delete
-      </button>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <span id="dbStatusBadge" class="hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-[#22262c] border border-[#333942] text-gray-400">Checking...</span>
+      <button id="shareBtn" type="button" onclick="openShareModal()" class="edit-only text-xs px-2.5 py-1.5 rounded-full bg-[#22262c] hover:bg-purple-500/20 border border-[#333942] hover:border-purple-400/50 text-purple-200 transition">&#128279; Share</button>
+      <button id="newNbBtn" type="button" onclick="createNewNotebook()" class="edit-only text-xs font-medium px-3 py-1.5 rounded-full bg-blue-500 hover:bg-blue-400 text-[#0c1118] transition">+ New</button>
+      <button id="delNbBtn" type="button" onclick="deleteCurrentNotebook()" class="edit-only text-xs px-2.5 py-1.5 rounded-full bg-[#22262c] hover:bg-red-500/20 border border-[#333942] hover:border-red-500/40 text-gray-300 hover:text-red-300 transition">Delete</button>
+
+      <!-- Account Controls -->
+      <button id="signInBtn" type="button" onclick="openAuthModal('login')" class="edit-only text-xs font-medium px-3 py-1.5 rounded-full bg-[#22262c] hover:bg-blue-500/20 border border-blue-400/40 text-blue-200 transition">Sign In</button>
+      <div id="userChip" class="hidden edit-only flex items-center gap-1.5 pl-2 pr-1 py-1 rounded-full bg-[#22262c] border border-[#333942]">
+        <span id="userNameLabel" class="text-xs text-gray-200 max-w-[100px] truncate"></span>
+        <button type="button" onclick="signOut()" class="text-[10px] px-2 py-0.5 rounded-full bg-[#16191d] hover:bg-red-500/20 text-gray-300 hover:text-red-300 transition">Sign Out</button>
+      </div>
+      <a id="openOwnAppBtn" href="/" class="hidden text-xs font-medium px-3 py-1.5 rounded-full bg-blue-500 hover:bg-blue-400 text-[#0c1118] transition">Open My Workspace &rarr;</a>
     </div>
   </header>
 
-  <!-- 3-Panel NotebookLM Workspace -->
+  <!-- 3-Panel Workspace -->
   <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
 
     <!-- LEFT PANEL: Sources -->
@@ -102,18 +66,15 @@
           <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Sources</h2>
           <div id="sourceCountLabel" class="text-[11px] text-gray-500 mt-0.5">0 sources selected</div>
         </div>
-        <button type="button" onclick="openAddSourceModal()" class="text-xs font-medium px-3 py-1.5 rounded-full bg-[#22262c] hover:bg-blue-500/20 border border-[#363d47] hover:border-blue-400/50 text-blue-300 transition">
-          + Add
-        </button>
+        <button type="button" onclick="openAddSourceModal()" class="edit-only text-xs font-medium px-3 py-1.5 rounded-full bg-[#22262c] hover:bg-blue-500/20 border border-[#363d47] hover:border-blue-400/50 text-blue-300 transition">+ Add</button>
       </div>
-
-      <div class="px-3.5 py-2 border-b border-[#22262c] flex items-center justify-between text-xs text-gray-400">
+      <div id="selectAllRow" class="edit-only px-3.5 py-2 border-b border-[#22262c] flex items-center justify-between text-xs text-gray-400">
         <label class="flex items-center gap-2 cursor-pointer">
           <input id="selectAllSources" type="checkbox" checked class="accent-blue-500 rounded" />
           <span>Select all sources</span>
         </label>
+        <span id="workspaceModeTag" class="text-[10px] px-2 py-0.5 rounded-full bg-[#22262c] text-gray-400">Guest</span>
       </div>
-
       <div id="sourcesList" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
     </aside>
 
@@ -121,150 +82,99 @@
     <main class="lg:col-span-6 flex flex-col min-h-0 bg-[#131517]">
       <div class="px-5 py-3 border-b border-[#262a30] flex items-center justify-between">
         <div class="text-xs font-semibold uppercase tracking-wider text-gray-400">Notebook Chat (Hybrid Vector RAG)</div>
-        <button type="button" onclick="clearChatHistory()" class="text-[11px] text-gray-400 hover:text-white px-2 py-1 rounded-lg hover:bg-[#22262c] transition">
-          Clear Chat
-        </button>
+        <button type="button" onclick="clearChatHistory()" class="edit-only text-[11px] text-gray-400 hover:text-white px-2 py-1 rounded-lg hover:bg-[#22262c] transition">Clear Chat</button>
       </div>
 
       <div id="chatMessages" class="flex-1 overflow-y-auto px-5 py-5 space-y-5"></div>
 
-      <!-- Quick Starter Prompts -->
-      <div id="starterBar" class="px-5 pb-2 flex flex-wrap gap-1.5">
-        <button type="button" onclick="fillQuestion('Summarize the key arguments and main takeaways across all selected sources.')" class="text-[11px] px-2.5 py-1 rounded-full bg-[#1c2026] hover:bg-[#242a32] border border-[#2f353f] text-gray-300 transition">
-          &#10024; Summarize all sources
-        </button>
-        <button type="button" onclick="fillQuestion('What are the most important concepts, metrics, or definitions mentioned?')" class="text-[11px] px-2.5 py-1 rounded-full bg-[#1c2026] hover:bg-[#242a32] border border-[#2f353f] text-gray-300 transition">
-          &#128218; Key concepts &amp; terms
-        </button>
-        <button type="button" onclick="fillQuestion('Compare similarities, differences, or contradictions across the selected sources.')" class="text-[11px] px-2.5 py-1 rounded-full bg-[#1c2026] hover:bg-[#242a32] border border-[#2f353f] text-gray-300 transition">
-          &#9878;&#65039; Compare sources
-        </button>
+      <div id="starterBar" class="edit-only px-5 pb-2 flex flex-wrap gap-1.5">
+        <button type="button" onclick="fillQuestion('Summarize the key arguments and main takeaways across all selected sources.')" class="text-[11px] px-2.5 py-1 rounded-full bg-[#1c2026] hover:bg-[#242a32] border border-[#2f353f] text-gray-300 transition">&#10024; Summarize all sources</button>
+        <button type="button" onclick="fillQuestion('What are the most important concepts, metrics, or definitions mentioned?')" class="text-[11px] px-2.5 py-1 rounded-full bg-[#1c2026] hover:bg-[#242a32] border border-[#2f353f] text-gray-300 transition">&#128218; Key concepts &amp; terms</button>
+        <button type="button" onclick="fillQuestion('Compare similarities, differences, or contradictions across the selected sources.')" class="text-[11px] px-2.5 py-1 rounded-full bg-[#1c2026] hover:bg-[#242a32] border border-[#2f353f] text-gray-300 transition">&#9878;&#65039; Compare sources</button>
       </div>
 
-      <!-- Chat Composer -->
-      <form id="chatForm" class="p-4 border-t border-[#262a30] bg-[#16191d]">
+      <form id="chatForm" class="edit-only p-4 border-t border-[#262a30] bg-[#16191d]">
         <div class="flex items-center gap-2 bg-[#1e2228] border border-[#343b45] focus-within:border-blue-400 rounded-2xl px-3.5 py-2 transition">
-          <input
-            id="chatInput"
-            type="text"
-            autocomplete="off"
-            placeholder="Ask a question grounded in your checked sources..."
-            class="flex-1 bg-transparent text-sm text-white placeholder-gray-400 focus:outline-none min-w-0"
-          />
-          <button
-            id="chatSendBtn"
-            type="submit"
-            class="shrink-0 px-4 py-1.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-[#0c1118] font-semibold text-xs transition"
-          >
-            Ask &rarr;
-          </button>
+          <input id="chatInput" type="text" autocomplete="off" placeholder="Ask a question grounded in your checked sources..." class="flex-1 bg-transparent text-sm text-white placeholder-gray-400 focus:outline-none min-w-0" />
+          <button id="chatSendBtn" type="submit" class="shrink-0 px-4 py-1.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-[#0c1118] font-semibold text-xs transition">Ask &rarr;</button>
         </div>
       </form>
+
+      <div id="readOnlyFooter" class="hidden p-3.5 border-t border-[#262a30] bg-[#16191d] text-center text-xs text-gray-400">
+        Viewing a shared read-only notebook. Click any citation pill, Studio note, or Audio Overview to explore.
+      </div>
     </main>
 
-    <!-- RIGHT PANEL: Active Studio + Audio Overview -->
+    <!-- RIGHT PANEL: Studio + Audio Overview -->
     <aside class="lg:col-span-3 border-l border-[#262a30] bg-[#16191d] hidden lg:flex flex-col min-h-0">
       <div class="p-3.5 border-b border-[#262a30] flex items-center justify-between">
         <div>
           <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Studio</h2>
           <div class="text-[11px] text-gray-500 mt-0.5">Audio Overview &amp; saved notes</div>
         </div>
-        <button type="button" onclick="openNewNoteModal()" class="text-xs font-medium px-2.5 py-1 rounded-full bg-[#22262c] hover:bg-blue-500/20 border border-[#363d47] hover:border-blue-400/50 text-blue-300 transition">
-          + Note
-        </button>
+        <button type="button" onclick="openNewNoteModal()" class="edit-only text-xs font-medium px-2.5 py-1 rounded-full bg-[#22262c] hover:bg-blue-500/20 border border-[#363d47] hover:border-blue-400/50 text-blue-300 transition">+ Note</button>
       </div>
 
       <div class="p-3.5 space-y-3.5 overflow-y-auto flex-1">
-
-        <!-- AUDIO OVERVIEW STUDIO (Two-Host Podcast) -->
+        <!-- Audio Overview -->
         <div class="p-3.5 rounded-2xl bg-gradient-to-br from-blue-500/15 via-purple-500/10 to-[#181b21] border border-purple-400/35 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-white">&#127911; Audio Overview</span>
             <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/35">Alex &amp; Maya</span>
           </div>
 
-          <div class="grid grid-cols-3 gap-1 text-[11px]">
-            <button type="button" data-pod-style="brief" onclick="selectPodcastStyle('brief')" class="pod-style-btn py-1 rounded-lg bg-[#14171d] border border-[#2c3240] text-gray-300 hover:text-white transition">Brief</button>
-            <button type="button" data-pod-style="deep_dive" onclick="selectPodcastStyle('deep_dive')" class="pod-style-btn py-1 rounded-lg bg-purple-500/25 border border-purple-400/60 text-purple-100 font-medium transition">Deep Dive</button>
-            <button type="button" data-pod-style="debate" onclick="selectPodcastStyle('debate')" class="pod-style-btn py-1 rounded-lg bg-[#14171d] border border-[#2c3240] text-gray-300 hover:text-white transition">Debate</button>
+          <div class="edit-only space-y-2">
+            <div class="grid grid-cols-3 gap-1 text-[11px]">
+              <button type="button" data-pod-style="brief" onclick="selectPodcastStyle('brief')" class="pod-style-btn py-1 rounded-lg bg-[#14171d] border border-[#2c3240] text-gray-300 hover:text-white transition">Brief</button>
+              <button type="button" data-pod-style="deep_dive" onclick="selectPodcastStyle('deep_dive')" class="pod-style-btn py-1 rounded-lg bg-purple-500/25 border border-purple-400/60 text-purple-100 font-medium transition">Deep Dive</button>
+              <button type="button" data-pod-style="debate" onclick="selectPodcastStyle('debate')" class="pod-style-btn py-1 rounded-lg bg-[#14171d] border border-[#2c3240] text-gray-300 hover:text-white transition">Debate</button>
+            </div>
+            <input id="podcastFocusInput" type="text" placeholder="Optional focus..." class="w-full px-2.5 py-1.5 rounded-xl bg-[#13161b] border border-[#2c3240] focus:border-purple-400 text-[11px] text-white placeholder-gray-500 focus:outline-none" />
+            <button id="generatePodcastBtn" type="button" onclick="generatePodcast()" class="w-full py-2 rounded-xl bg-purple-500 hover:bg-purple-400 disabled:opacity-45 text-white font-semibold text-xs transition">&#127897;&#65039; Generate Two-Host Podcast</button>
           </div>
-
-          <input
-            id="podcastFocusInput"
-            type="text"
-            placeholder="Optional focus (e.g. deductions &amp; takeaways)..."
-            class="w-full px-2.5 py-1.5 rounded-xl bg-[#13161b] border border-[#2c3240] focus:border-purple-400 text-[11px] text-white placeholder-gray-500 focus:outline-none"
-          />
-
-          <button
-            id="generatePodcastBtn"
-            type="button"
-            onclick="generatePodcast()"
-            class="w-full py-2 rounded-xl bg-purple-500 hover:bg-purple-400 disabled:opacity-45 text-white font-semibold text-xs transition"
-          >
-            &#127897;&#65039; Generate Two-Host Podcast
-          </button>
 
           <div id="podcastStatus" class="hidden p-2 rounded-lg bg-purple-500/15 border border-purple-400/35 text-[11px] text-purple-200"></div>
           <div id="podcastError" class="hidden p-2 rounded-lg bg-red-500/10 border border-red-500/35 text-[11px] text-red-300"></div>
 
-          <!-- Active Podcast Mini-Player -->
           <div id="podcastMiniPlayer" class="hidden pt-2 border-t border-purple-400/20 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div id="miniPodTitle" class="text-xs font-semibold text-white truncate"></div>
                 <div id="miniPodMeta" class="text-[10px] text-purple-200/80"></div>
               </div>
-              <button type="button" onclick="openPodcastModal()" class="shrink-0 text-[10px] px-2 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/40 text-purple-100 transition">
-                Transcript &#8599;
-              </button>
+              <button type="button" onclick="openPodcastModal()" class="shrink-0 text-[10px] px-2 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/40 text-purple-100 transition">Transcript &#8599;</button>
             </div>
             <audio id="miniAudioEl" controls preload="metadata"></audio>
             <div class="flex items-center justify-between gap-1.5">
               <div class="flex items-center gap-1">
-                <button type="button" onclick="setAudioSpeed(1)" class="speed-btn text-[10px] px-1.5 py-0.5 rounded bg-[#222630] text-gray-300">1x</button>
-                <button type="button" onclick="setAudioSpeed(1.25)" class="speed-btn text-[10px] px-1.5 py-0.5 rounded bg-[#222630] text-gray-300">1.25x</button>
-                <button type="button" onclick="setAudioSpeed(1.5)" class="speed-btn text-[10px] px-1.5 py-0.5 rounded bg-[#222630] text-gray-300">1.5x</button>
+                <button type="button" onclick="setAudioSpeed(1)" class="text-[10px] px-1.5 py-0.5 rounded bg-[#222630] text-gray-300">1x</button>
+                <button type="button" onclick="setAudioSpeed(1.25)" class="text-[10px] px-1.5 py-0.5 rounded bg-[#222630] text-gray-300">1.25x</button>
+                <button type="button" onclick="setAudioSpeed(1.5)" class="text-[10px] px-1.5 py-0.5 rounded bg-[#222630] text-gray-300">1.5x</button>
               </div>
-              <a id="miniPodDownload" href="#" class="text-[10px] px-2 py-0.5 rounded-lg bg-[#222630] hover:bg-[#2d3340] border border-[#343b48] text-gray-200 transition">
-                &#11015;&#65039; MP3
-              </a>
+              <a id="miniPodDownload" href="#" class="text-[10px] px-2 py-0.5 rounded-lg bg-[#222630] hover:bg-[#2d3340] border border-[#343b48] text-gray-200 transition">&#11015;&#65039; MP3</a>
             </div>
           </div>
-
-          <!-- Saved Episodes Switcher -->
+          <div id="podcastEmptyReadOnly" class="hidden text-[11px] text-gray-400">No Audio Overview generated yet.</div>
           <div id="podcastEpisodesList" class="hidden pt-2 border-t border-purple-400/20 space-y-1.5"></div>
         </div>
 
-        <!-- Active Studio Generators -->
-        <div class="p-3.5 rounded-2xl bg-[#1c2026] border border-[#2c313a]">
+        <!-- Study Tools -->
+        <div class="edit-only p-3.5 rounded-2xl bg-[#1c2026] border border-[#2c313a]">
           <div class="flex items-center justify-between mb-2.5">
             <span class="text-xs font-semibold text-white">&#128221; Study Tools</span>
             <span class="text-[10px] text-gray-400">1-click generate</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" data-tool="study_guide" onclick="generateStudioDoc('study_guide')" class="studio-gen-btn text-left p-2.5 rounded-xl bg-[#14171b] hover:bg-blue-500/15 border border-[#262b33] hover:border-blue-400/50 text-xs text-gray-200 transition disabled:opacity-45">
-              <div>&#128214; Study Guide</div>
-              <div class="text-[10px] text-gray-500 mt-0.5">Glossary &amp; quiz</div>
-            </button>
-            <button type="button" data-tool="briefing" onclick="generateStudioDoc('briefing')" class="studio-gen-btn text-left p-2.5 rounded-xl bg-[#14171b] hover:bg-blue-500/15 border border-[#262b33] hover:border-blue-400/50 text-xs text-gray-200 transition disabled:opacity-45">
-              <div>&#128203; Briefing Doc</div>
-              <div class="text-[10px] text-gray-500 mt-0.5">Exec summary</div>
-            </button>
-            <button type="button" data-tool="faq" onclick="generateStudioDoc('faq')" class="studio-gen-btn text-left p-2.5 rounded-xl bg-[#14171b] hover:bg-blue-500/15 border border-[#262b33] hover:border-blue-400/50 text-xs text-gray-200 transition disabled:opacity-45">
-              <div>&#10067; FAQ Sheet</div>
-              <div class="text-[10px] text-gray-500 mt-0.5">Key Q&amp;As</div>
-            </button>
-            <button type="button" data-tool="timeline" onclick="generateStudioDoc('timeline')" class="studio-gen-btn text-left p-2.5 rounded-xl bg-[#14171b] hover:bg-blue-500/15 border border-[#262b33] hover:border-blue-400/50 text-xs text-gray-200 transition disabled:opacity-45">
-              <div>&#9201;&#65039; Timeline</div>
-              <div class="text-[10px] text-gray-500 mt-0.5">Dates &amp; order</div>
-            </button>
+            <button type="button" onclick="generateStudioDoc('study_guide')" class="studio-gen-btn text-left p-2.5 rounded-xl bg-[#14171b] hover:bg-blue-500/15 border border-[#262b33] hover:border-blue-400/50 text-xs text-gray-200 transition disabled:opacity-45"><div>&#128214; Study Guide</div><div class="text-[10px] text-gray-500 mt-0.5">Glossary &amp; quiz</div></button>
+            <button type="button" onclick="generateStudioDoc('briefing')" class="studio-gen-btn text-left p-2.5 rounded-xl bg-[#14171b] hover:bg-blue-500/15 border border-[#262b33] hover:border-blue-400/50 text-xs text-gray-200 transition disabled:opacity-45"><div>&#128203; Briefing Doc</div><div class="text-[10px] text-gray-500 mt-0.5">Exec summary</div></button>
+            <button type="button" onclick="generateStudioDoc('faq')" class="studio-gen-btn text-left p-2.5 rounded-xl bg-[#14171b] hover:bg-blue-500/15 border border-[#262b33] hover:border-blue-400/50 text-xs text-gray-200 transition disabled:opacity-45"><div>&#10067; FAQ Sheet</div><div class="text-[10px] text-gray-500 mt-0.5">Key Q&amp;As</div></button>
+            <button type="button" onclick="generateStudioDoc('timeline')" class="studio-gen-btn text-left p-2.5 rounded-xl bg-[#14171b] hover:bg-blue-500/15 border border-[#262b33] hover:border-blue-400/50 text-xs text-gray-200 transition disabled:opacity-45"><div>&#9201;&#65039; Timeline</div><div class="text-[10px] text-gray-500 mt-0.5">Dates &amp; order</div></button>
           </div>
           <div id="studioStatus" class="hidden mt-2.5 p-2 rounded-lg bg-blue-500/10 border border-blue-400/35 text-[11px] text-blue-300"></div>
           <div id="studioError" class="hidden mt-2.5 p-2 rounded-lg bg-red-500/10 border border-red-500/35 text-[11px] text-red-300"></div>
         </div>
 
-        <!-- Saved Notes List -->
+        <!-- Saved Notes -->
         <div>
           <div class="flex items-center justify-between mb-2">
             <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Saved Notes</span>
@@ -274,6 +184,60 @@
         </div>
       </div>
     </aside>
+  </div>
+
+  <!-- Auth Modal (Sign In / Sign Up) -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeAuthModal()">
+    <div class="w-full max-w-md bg-[#1b1f24] border border-[#323842] rounded-2xl p-5 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="authModalTitle" class="text-base font-semibold text-white">Sign In to Private Notebooks</h3>
+        <button type="button" onclick="closeAuthModal()" class="w-8 h-8 rounded-full bg-[#262b33] text-gray-300 text-lg flex items-center justify-center">&times;</button>
+      </div>
+      <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#131518] border border-[#282d35] mb-4 text-xs font-medium">
+        <button id="authTabLogin" type="button" onclick="switchAuthMode('login')" class="py-1.5 rounded-lg bg-[#262c35] text-white">Sign In</button>
+        <button id="authTabSignup" type="button" onclick="switchAuthMode('signup')" class="py-1.5 rounded-lg text-gray-400 hover:text-white">Create Account</button>
+      </div>
+      <div id="authError" class="hidden mb-3 p-2.5 rounded-xl bg-red-500/10 border border-red-500/35 text-xs text-red-300"></div>
+      <form id="authForm" class="space-y-3">
+        <div id="authNameWrap" class="hidden">
+          <label class="block text-xs text-gray-400 mb-1">Display Name</label>
+          <input id="authNameInput" type="text" placeholder="e.g. Mahesh" class="w-full px-3 py-2 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Email</label>
+          <input id="authEmailInput" type="email" required placeholder="you@example.com" class="w-full px-3 py-2 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Password</label>
+          <input id="authPasswordInput" type="password" required minlength="6" placeholder="At least 6 characters" class="w-full px-3 py-2 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none" />
+        </div>
+        <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-45 text-[#0c1118] font-semibold text-xs transition">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Share Notebook Modal -->
+  <div id="shareModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeShareModal()">
+    <div class="w-full max-w-md bg-[#1b1f24] border border-purple-400/35 rounded-2xl p-5 shadow-2xl space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">&#128279; Share Notebook (Read-Only)</h3>
+        <button type="button" onclick="closeShareModal()" class="w-8 h-8 rounded-full bg-[#262b33] text-gray-300 text-lg flex items-center justify-center">&times;</button>
+      </div>
+      <p class="text-xs text-gray-400 leading-relaxed">
+        Anyone with this link can view your sources, clickable chat citations, Studio notes, and listen to your AI Podcast&mdash;without editing or deleting anything.
+      </p>
+      <div id="shareLinkBox" class="hidden space-y-2">
+        <div class="flex items-center gap-2">
+          <input id="shareUrlInput" type="text" readonly class="flex-1 px-3 py-2 rounded-xl bg-[#131518] border border-[#323842] text-xs text-purple-200 focus:outline-none" />
+          <button id="copyShareUrlBtn" type="button" onclick="copyShareUrl()" class="shrink-0 px-3 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-semibold text-xs transition">Copy</button>
+        </div>
+        <button id="disableShareBtn" type="button" onclick="toggleShareLink(false)" class="w-full py-2 rounded-xl bg-[#22262c] hover:bg-red-500/20 border border-[#333942] hover:border-red-500/40 text-xs text-gray-300 hover:text-red-300 transition">Disable Public Link</button>
+      </div>
+      <div id="shareOffBox">
+        <button id="enableShareBtn" type="button" onclick="toggleShareLink(true)" class="w-full py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-semibold text-xs transition">Create Read-Only Share Link</button>
+      </div>
+      <div id="shareModalError" class="hidden p-2 rounded-lg bg-red-500/10 border border-red-500/35 text-xs text-red-300"></div>
+    </div>
   </div>
 
   <!-- Synced Podcast Player & Transcript Modal -->
@@ -288,15 +252,14 @@
         <div class="flex items-center gap-1.5 shrink-0">
           <a id="podModalDownload" href="#" class="text-xs px-2.5 py-1.5 rounded-lg bg-[#242931] hover:bg-[#2d3440] border border-[#353c48] text-gray-200 transition">&#11015;&#65039; MP3</a>
           <button id="podModalCopyBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-[#242931] hover:bg-[#2d3440] border border-[#353c48] text-gray-200 transition">Copy Script</button>
-          <button id="podModalDeleteBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-[#242931] hover:bg-red-500/20 border border-[#353c48] hover:border-red-500/40 text-gray-300 hover:text-red-300 transition">Delete</button>
-          <button type="button" onclick="closePodcastModal()" class="w-8 h-8 rounded-full bg-[#262b33] hover:bg-[#323944] text-gray-300 text-lg flex items-center justify-center">&times;</button>
+          <button id="podModalDeleteBtn" type="button" class="edit-only text-xs px-2.5 py-1.5 rounded-lg bg-[#242931] hover:bg-red-500/20 border border-[#353c48] hover:border-red-500/40 text-gray-300 hover:text-red-300 transition">Delete</button>
+          <button type="button" onclick="closePodcastModal()" class="w-8 h-8 rounded-full bg-[#262b33] text-gray-300 text-lg flex items-center justify-center">&times;</button>
         </div>
       </div>
-
       <div id="podModalAudioWrap" class="mb-3 p-3 rounded-xl bg-[#13161b] border border-[#2a2f3a] space-y-2">
         <audio id="modalAudioEl" controls preload="metadata"></audio>
         <div class="flex items-center justify-between text-[11px] text-gray-400">
-          <span>Click any dialogue turn below to jump directly to that moment.</span>
+          <span>Click any dialogue line below to jump directly to that moment.</span>
           <div class="flex items-center gap-1">
             <button type="button" onclick="setAudioSpeed(1)" class="px-1.5 py-0.5 rounded bg-[#222630] text-gray-200">1x</button>
             <button type="button" onclick="setAudioSpeed(1.25)" class="px-1.5 py-0.5 rounded bg-[#222630] text-gray-200">1.25x</button>
@@ -304,14 +267,6 @@
           </div>
         </div>
       </div>
-
-      <div id="podModalFallbackWrap" class="hidden mb-3 p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 flex items-center justify-between gap-2 text-xs text-amber-200">
-        <span>Cloud TTS audio unavailable for this episode. Play using built-in browser voices:</span>
-        <button id="browserSpeakBtn" type="button" onclick="toggleBrowserSpeech()" class="shrink-0 px-3 py-1 rounded-lg bg-amber-500 text-black font-semibold text-xs">
-          &#9654;&#65039; Play Voices
-        </button>
-      </div>
-
       <div id="podTranscriptList" class="overflow-y-auto space-y-2 pr-1 flex-1"></div>
     </div>
   </div>
@@ -321,51 +276,31 @@
     <div class="w-full max-w-lg bg-[#1b1f24] border border-[#323842] rounded-2xl p-5 shadow-2xl" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-base font-semibold text-white">Add Source to Notebook</h3>
-        <button type="button" onclick="closeAddSourceModal()" class="w-8 h-8 rounded-full bg-[#262b33] hover:bg-[#323944] text-gray-300 text-lg flex items-center justify-center">&times;</button>
+        <button type="button" onclick="closeAddSourceModal()" class="w-8 h-8 rounded-full bg-[#262b33] text-gray-300 text-lg flex items-center justify-center">&times;</button>
       </div>
-
       <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#131518] border border-[#282d35] mb-4 text-xs font-medium">
-        <button id="srcTabFile" type="button" onclick="switchSourceTab('file')" class="py-1.5 rounded-lg bg-[#262c35] text-white">&#128196; Upload File</button>
+        <button id="srcTabFile" type="button" onclick="switchSourceTab('file')" class="py-1.5 rounded-lg bg-[#262c35] text-white">&#128196; File</button>
         <button id="srcTabUrl" type="button" onclick="switchSourceTab('url')" class="py-1.5 rounded-lg text-gray-400 hover:text-white">&#127760; Web / YouTube</button>
         <button id="srcTabText" type="button" onclick="switchSourceTab('text')" class="py-1.5 rounded-lg text-gray-400 hover:text-white">&#128221; Paste Text</button>
       </div>
-
       <div id="addSourceError" class="hidden mb-3 p-2.5 rounded-xl bg-red-500/10 border border-red-500/35 text-xs text-red-300"></div>
       <div id="addSourceStatus" class="hidden mb-3 p-2.5 rounded-xl bg-blue-500/10 border border-blue-400/35 text-xs text-blue-300"></div>
-
       <form id="uploadSourceForm" class="space-y-3">
         <label class="block p-6 rounded-xl border-2 border-dashed border-[#343b46] hover:border-blue-400/60 text-center cursor-pointer transition">
           <div class="text-sm font-medium text-white mb-1">Choose PDF, TXT, MD, CSV, JSON, or code file</div>
-          <div id="chosenFileName" class="text-xs text-gray-400">Max size 15 MB &mdash; automatically chunked &amp; embedded</div>
+          <div id="chosenFileName" class="text-xs text-gray-400">Max 15 MB &mdash; auto chunked &amp; embedded</div>
           <input id="sourceFileInput" type="file" accept=".pdf,.txt,.md,.csv,.json,.py,.js,.ts" class="hidden" />
         </label>
-        <button id="uploadSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-[#0c1118] font-semibold text-xs transition">
-          Upload &amp; Index Source
-        </button>
+        <button id="uploadSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-[#0c1118] font-semibold text-xs transition">Upload &amp; Index Source</button>
       </form>
-
       <form id="urlSourceForm" class="hidden space-y-3">
-        <div>
-          <label class="block text-xs text-gray-400 mb-1">Article URL or YouTube Video Link</label>
-          <input id="sourceUrlInput" type="url" required placeholder="https://en.wikipedia.org/wiki/... or https://www.youtube.com/watch?v=..." class="w-full px-3 py-2.5 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none" />
-        </div>
-        <button id="urlSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-[#0c1118] font-semibold text-xs transition">
-          Fetch &amp; Index URL
-        </button>
+        <input id="sourceUrlInput" type="url" required placeholder="https://en.wikipedia.org/wiki/... or YouTube link" class="w-full px-3 py-2.5 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none" />
+        <button id="urlSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-[#0c1118] font-semibold text-xs transition">Fetch &amp; Index URL</button>
       </form>
-
       <form id="textSourceForm" class="hidden space-y-3">
-        <div>
-          <label class="block text-xs text-gray-400 mb-1">Source Title</label>
-          <input id="sourceTitleInput" type="text" required placeholder="e.g. Architecture Meeting Notes" class="w-full px-3 py-2 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs text-gray-400 mb-1">Content</label>
-          <textarea id="sourceTextInput" rows="5" required placeholder="Paste notes, transcripts, or documentation here..." class="w-full p-3 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none resize-none"></textarea>
-        </div>
-        <button id="textSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-[#0c1118] font-semibold text-xs transition">
-          Save &amp; Index Note
-        </button>
+        <input id="sourceTitleInput" type="text" required placeholder="Source Title" class="w-full px-3 py-2 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none" />
+        <textarea id="sourceTextInput" rows="5" required placeholder="Paste notes or text..." class="w-full p-3 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none resize-none"></textarea>
+        <button id="textSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-[#0c1118] font-semibold text-xs transition">Save &amp; Index Note</button>
       </form>
     </div>
   </div>
@@ -375,25 +310,17 @@
     <div class="w-full max-w-lg bg-[#1b1f24] border border-[#323842] rounded-2xl p-5 shadow-2xl" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-base font-semibold text-white">New Studio Note</h3>
-        <button type="button" onclick="closeNewNoteModal()" class="w-8 h-8 rounded-full bg-[#262b33] hover:bg-[#323944] text-gray-300 text-lg flex items-center justify-center">&times;</button>
+        <button type="button" onclick="closeNewNoteModal()" class="w-8 h-8 rounded-full bg-[#262b33] text-gray-300 text-lg flex items-center justify-center">&times;</button>
       </div>
       <form id="newNoteForm" class="space-y-3">
-        <div>
-          <label class="block text-xs text-gray-400 mb-1">Title</label>
-          <input id="manualNoteTitle" type="text" required placeholder="e.g. Key Takeaways" class="w-full px-3 py-2 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs text-gray-400 mb-1">Markdown Content</label>
-          <textarea id="manualNoteContent" rows="6" required placeholder="Write your observations, summary, or outline..." class="w-full p-3 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none resize-none"></textarea>
-        </div>
-        <button id="manualNoteSaveBtn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-[#0c1118] font-semibold text-xs transition">
-          Save Note to Studio
-        </button>
+        <input id="manualNoteTitle" type="text" required placeholder="Title" class="w-full px-3 py-2 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none" />
+        <textarea id="manualNoteContent" rows="6" required placeholder="Write Markdown content..." class="w-full p-3 rounded-xl bg-[#131518] border border-[#323842] focus:border-blue-400 text-sm text-white focus:outline-none resize-none"></textarea>
+        <button id="manualNoteSaveBtn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-[#0c1118] font-semibold text-xs transition">Save Note</button>
       </form>
     </div>
   </div>
 
-  <!-- Studio Note Viewer Modal -->
+  <!-- Note Viewer Modal -->
   <div id="noteViewerModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeNoteViewer()">
     <div class="w-full max-w-3xl bg-[#1b1f24] border border-[#323842] rounded-2xl p-5 shadow-2xl flex flex-col max-h-[85vh]" onclick="event.stopPropagation()">
       <div class="flex items-start justify-between gap-3 pb-3 mb-3 border-b border-[#292e36]">
@@ -402,10 +329,10 @@
           <h3 id="viewerNoteTitle" class="text-base font-semibold text-white truncate"></h3>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="viewerCopyBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-[#242931] hover:bg-[#2d3440] border border-[#353c48] text-gray-200 transition">Copy</button>
-          <button id="viewerMdBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-[#242931] hover:bg-[#2d3440] border border-[#353c48] text-gray-200 transition">&#11015;&#65039; .md</button>
-          <button id="viewerDeleteBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-[#242931] hover:bg-red-500/20 border border-[#353c48] hover:border-red-500/40 text-gray-300 hover:text-red-300 transition">Delete</button>
-          <button type="button" onclick="closeNoteViewer()" class="w-8 h-8 rounded-full bg-[#262b33] hover:bg-[#323944] text-gray-300 text-lg flex items-center justify-center">&times;</button>
+          <button id="viewerCopyBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-[#242931] border border-[#353c48] text-gray-200">Copy</button>
+          <button id="viewerMdBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-[#242931] border border-[#353c48] text-gray-200">&#11015;&#65039; .md</button>
+          <button id="viewerDeleteBtn" type="button" class="edit-only text-xs px-2.5 py-1.5 rounded-lg bg-[#242931] hover:bg-red-500/20 border border-[#353c48] text-gray-300 hover:text-red-300">Delete</button>
+          <button type="button" onclick="closeNoteViewer()" class="w-8 h-8 rounded-full bg-[#262b33] text-gray-300 text-lg flex items-center justify-center">&times;</button>
         </div>
       </div>
       <div id="viewerNoteBody" class="prose-body text-sm overflow-y-auto pr-1 flex-1"></div>
@@ -420,90 +347,21 @@
           <div id="passageTitle" class="text-sm font-semibold text-white truncate"></div>
           <div id="passageMeta" class="text-xs text-blue-300 mt-0.5"></div>
         </div>
-        <button type="button" onclick="closePassageModal()" class="w-8 h-8 rounded-full bg-[#262b33] hover:bg-[#323944] text-gray-300 text-lg flex items-center justify-center shrink-0">&times;</button>
+        <button type="button" onclick="closePassageModal()" class="w-8 h-8 rounded-full bg-[#262b33] text-gray-300 text-lg flex items-center justify-center shrink-0">&times;</button>
       </div>
       <div id="passageBody" class="max-h-[60vh] overflow-y-auto text-sm text-gray-200 leading-relaxed whitespace-pre-wrap bg-[#131518] p-4 rounded-xl border border-[#282d35]"></div>
     </div>
   </div>
 
   <script>
-    const notebookSelect = document.getElementById("notebookSelect");
-    const sourcesList = document.getElementById("sourcesList");
-    const sourceCountLabel = document.getElementById("sourceCountLabel");
-    const selectAllSources = document.getElementById("selectAllSources");
-    const chatMessages = document.getElementById("chatMessages");
-    const chatForm = document.getElementById("chatForm");
-    const chatInput = document.getElementById("chatInput");
-    const chatSendBtn = document.getElementById("chatSendBtn");
+    const TOKEN_KEY = "nb_auth_token";
+    const shareMatch = window.location.pathname.match(/^\/share\/([a-zA-Z0-9_-]+)/);
+    const SHARE_ID = shareMatch ? shareMatch[1] : null;
+    const IS_READ_ONLY = Boolean(SHARE_ID);
 
-    const notesList = document.getElementById("notesList");
-    const notesCountBadge = document.getElementById("notesCountBadge");
-    const studioStatus = document.getElementById("studioStatus");
-    const studioError = document.getElementById("studioError");
-
-    const podcastFocusInput = document.getElementById("podcastFocusInput");
-    const generatePodcastBtn = document.getElementById("generatePodcastBtn");
-    const podcastStatus = document.getElementById("podcastStatus");
-    const podcastError = document.getElementById("podcastError");
-    const podcastMiniPlayer = document.getElementById("podcastMiniPlayer");
-    const miniPodTitle = document.getElementById("miniPodTitle");
-    const miniPodMeta = document.getElementById("miniPodMeta");
-    const miniAudioEl = document.getElementById("miniAudioEl");
-    const miniPodDownload = document.getElementById("miniPodDownload");
-    const podcastEpisodesList = document.getElementById("podcastEpisodesList");
-
-    const podcastModal = document.getElementById("podcastModal");
-    const podModalBadge = document.getElementById("podModalBadge");
-    const podModalTitle = document.getElementById("podModalTitle");
-    const podModalSummary = document.getElementById("podModalSummary");
-    const podModalDownload = document.getElementById("podModalDownload");
-    const podModalCopyBtn = document.getElementById("podModalCopyBtn");
-    const podModalDeleteBtn = document.getElementById("podModalDeleteBtn");
-    const podModalAudioWrap = document.getElementById("podModalAudioWrap");
-    const podModalFallbackWrap = document.getElementById("podModalFallbackWrap");
-    const modalAudioEl = document.getElementById("modalAudioEl");
-    const podTranscriptList = document.getElementById("podTranscriptList");
-    const browserSpeakBtn = document.getElementById("browserSpeakBtn");
-
-    const addSourceModal = document.getElementById("addSourceModal");
-    const addSourceError = document.getElementById("addSourceError");
-    const addSourceStatus = document.getElementById("addSourceStatus");
-    const uploadSourceForm = document.getElementById("uploadSourceForm");
-    const urlSourceForm = document.getElementById("urlSourceForm");
-    const textSourceForm = document.getElementById("textSourceForm");
-    const sourceFileInput = document.getElementById("sourceFileInput");
-    const chosenFileName = document.getElementById("chosenFileName");
-
-    const newNoteModal = document.getElementById("newNoteModal");
-    const newNoteForm = document.getElementById("newNoteForm");
-    const noteViewerModal = document.getElementById("noteViewerModal");
-    const viewerNoteBadge = document.getElementById("viewerNoteBadge");
-    const viewerNoteTitle = document.getElementById("viewerNoteTitle");
-    const viewerNoteBody = document.getElementById("viewerNoteBody");
-    const viewerCopyBtn = document.getElementById("viewerCopyBtn");
-    const viewerMdBtn = document.getElementById("viewerMdBtn");
-    const viewerDeleteBtn = document.getElementById("viewerDeleteBtn");
-
-    const passageModal = document.getElementById("passageModal");
-    const passageTitle = document.getElementById("passageTitle");
-    const passageMeta = document.getElementById("passageMeta");
-    const passageBody = document.getElementById("passageBody");
-
-    const NOTE_META = {
-      study_guide: { label: "Study Guide", icon: "\uD83D\uDCD6" },
-      briefing: { label: "Briefing Doc", icon: "\uD83D\uDCCB" },
-      faq: { label: "FAQ Sheet", icon: "\u2753" },
-      timeline: { label: "Timeline", icon: "\u23F1\uFE0F" },
-      pinned: { label: "Pinned Answer", icon: "\uD83D\uDCCC" },
-      note: { label: "Note", icon: "\uD83D\uDCDD" },
-    };
-
-    const POD_STYLE_LABELS = {
-      brief: "Quick Brief",
-      deep_dive: "Deep Dive",
-      debate: "Debate",
-    };
-
+    let authToken = localStorage.getItem(TOKEN_KEY) || "";
+    let currentUser = null;
+    let authMode = "login";
     let notebooks = [];
     let activeNotebook = null;
     let selectedSourceIds = new Set();
@@ -514,40 +372,147 @@
     let isGeneratingPodcast = false;
     let citationRegistry = {};
     let openViewerNote = null;
-    let isBrowserSpeaking = false;
 
-    function escapeHtml(text) {
-      const div = document.createElement("div");
-      div.textContent = text ?? "";
-      return div.innerHTML;
-    }
+    const $ = (id) => document.getElementById(id);
+    const NOTE_META = {
+      study_guide: { label: "Study Guide", icon: "\uD83D\uDCD6" },
+      briefing: { label: "Briefing Doc", icon: "\uD83D\uDCCB" },
+      faq: { label: "FAQ Sheet", icon: "\u2753" },
+      timeline: { label: "Timeline", icon: "\u23F1\uFE0F" },
+      pinned: { label: "Pinned Answer", icon: "\uD83D\uDCCC" },
+      note: { label: "Note", icon: "\uD83D\uDCDD" },
+    };
+    const POD_STYLE_LABELS = { brief: "Quick Brief", deep_dive: "Deep Dive", debate: "Debate" };
 
-    function formatTime(sec) {
-      const s = Math.max(0, Math.floor(sec || 0));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return `${m}:${String(r).padStart(2, "0")}`;
-    }
-
-    function slugify(text) {
-      return (text || "studio-note").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "studio-note";
-    }
-
+    function escapeHtml(t) { const d = document.createElement("div"); d.textContent = t ?? ""; return d.innerHTML; }
+    function formatTime(sec) { const s = Math.max(0, Math.floor(sec || 0)); return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; }
+    function slugify(t) { return (t || "note").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,50) || "note"; }
+    function authHeaders(extra = {}) { const h = { ...extra }; if (authToken) h["Authorization"] = `Bearer ${authToken}`; return h; }
     function downloadMarkdown(filename, content) {
-      const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      const url = URL.createObjectURL(new Blob([content], { type: "text/markdown;charset=utf-8" }));
+      const a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    // ==========================================
-    // AUDIO OVERVIEW (TWO-HOST PODCAST)
-    // ==========================================
+    function applyReadOnlyUI() {
+      if (!IS_READ_ONLY) return;
+      document.querySelectorAll(".edit-only").forEach((el) => el.classList.add("hidden"));
+      $("notebookSelect").classList.add("hidden");
+      $("sharedHeaderInfo").classList.remove("hidden");
+      $("openOwnAppBtn").classList.remove("hidden");
+      $("readOnlyFooter").classList.remove("hidden");
+    }
+
+    function updateAuthUI() {
+      if (IS_READ_ONLY) return;
+      if (currentUser) {
+        $("signInBtn").classList.add("hidden");
+        $("userChip").classList.remove("hidden");
+        $("userNameLabel").textContent = currentUser.name || currentUser.email;
+        $("workspaceModeTag").textContent = "Private";
+        $("workspaceModeTag").className = "text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300";
+      } else {
+        $("signInBtn").classList.remove("hidden");
+        $("userChip").classList.add("hidden");
+        $("workspaceModeTag").textContent = "Guest";
+        $("workspaceModeTag").className = "text-[10px] px-2 py-0.5 rounded-full bg-[#22262c] text-gray-400";
+      }
+    }
+
+    async function restoreSession() {
+      if (!authToken || IS_READ_ONLY) { currentUser = null; updateAuthUI(); return; }
+      try {
+        const r = await fetch("/api/auth/me", { headers: authHeaders() });
+        if (!r.ok) { localStorage.removeItem(TOKEN_KEY); authToken = ""; currentUser = null; }
+        else { currentUser = (await r.json()).user || null; }
+      } catch { currentUser = null; }
+      updateAuthUI();
+    }
+
+    function switchAuthMode(mode) {
+      authMode = mode === "signup" ? "signup" : "login";
+      const isUp = authMode === "signup";
+      $("authModalTitle").textContent = isUp ? "Create Private Account" : "Sign In to Private Notebooks";
+      $("authSubmitBtn").textContent = isUp ? "Create Account" : "Sign In";
+      $("authNameWrap").classList.toggle("hidden", !isUp);
+      $("authTabLogin").className = isUp ? "py-1.5 rounded-lg text-gray-400 hover:text-white" : "py-1.5 rounded-lg bg-[#262c35] text-white";
+      $("authTabSignup").className = isUp ? "py-1.5 rounded-lg bg-[#262c35] text-white" : "py-1.5 rounded-lg text-gray-400 hover:text-white";
+      $("authError").classList.add("hidden");
+    }
+    function openAuthModal(mode = "login") { switchAuthMode(mode); $("authPasswordInput").value = ""; $("authModal").classList.remove("hidden"); $("authEmailInput").focus(); }
+    function closeAuthModal() { $("authModal").classList.add("hidden"); }
+
+    $("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("authError").classList.add("hidden");
+      $("authSubmitBtn").disabled = true;
+      const endpoint = authMode === "signup" ? "/api/auth/signup" : "/api/auth/login";
+      const payload = { email: $("authEmailInput").value.trim(), password: $("authPasswordInput").value };
+      if (authMode === "signup") payload.name = $("authNameInput").value.trim();
+      try {
+        const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || `Failed (HTTP ${r.status})`);
+        authToken = d.token; currentUser = d.user;
+        localStorage.setItem(TOKEN_KEY, authToken);
+        closeAuthModal(); updateAuthUI(); await loadNotebookList();
+      } catch (err) { $("authError").textContent = err.message; $("authError").classList.remove("hidden"); }
+      finally { $("authSubmitBtn").disabled = false; }
+    });
+
+    async function signOut() {
+      if (isStreaming) return;
+      localStorage.removeItem(TOKEN_KEY); authToken = ""; currentUser = null;
+      updateAuthUI(); await loadNotebookList();
+    }
+
+    // Share Link Modal
+    function openShareModal() {
+      if (!activeNotebook || IS_READ_ONLY) return;
+      $("shareModalError").classList.add("hidden");
+      renderShareModalState();
+      $("shareModal").classList.remove("hidden");
+    }
+    function closeShareModal() { $("shareModal").classList.add("hidden"); }
+    function renderShareModalState() {
+      const sid = activeNotebook?.share_id;
+      if (sid) {
+        $("shareUrlInput").value = `${window.location.origin}/share/${sid}`;
+        $("shareLinkBox").classList.remove("hidden");
+        $("shareOffBox").classList.add("hidden");
+      } else {
+        $("shareLinkBox").classList.add("hidden");
+        $("shareOffBox").classList.remove("hidden");
+      }
+      $("copyShareUrlBtn").textContent = "Copy";
+    }
+    async function toggleShareLink(enabled) {
+      if (!activeNotebook) return;
+      $("shareModalError").classList.add("hidden");
+      try {
+        const r = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/share`, {
+          method: "POST",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ enabled }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Failed to update share link");
+        activeNotebook.share_id = d.share_id;
+        renderShareModalState();
+      } catch (err) {
+        $("shareModalError").textContent = err.message;
+        $("shareModalError").classList.remove("hidden");
+      }
+    }
+    async function copyShareUrl() {
+      try {
+        await navigator.clipboard.writeText($("shareUrlInput").value);
+        $("copyShareUrlBtn").textContent = "Copied \u2713";
+        setTimeout(() => ($("copyShareUrlBtn").textContent = "Copy"), 1500);
+      } catch {}
+    }
+
+    // Audio Overview
     function selectPodcastStyle(style) {
       selectedPodcastStyle = style;
       document.querySelectorAll(".pod-style-btn").forEach((btn) => {
@@ -557,906 +522,488 @@
           : "pod-style-btn py-1 rounded-lg bg-[#14171d] border border-[#2c3240] text-gray-300 hover:text-white transition";
       });
     }
-
-    function setAudioSpeed(rate) {
-      miniAudioEl.playbackRate = rate;
-      modalAudioEl.playbackRate = rate;
-    }
-
+    function setAudioSpeed(rate) { $("miniAudioEl").playbackRate = rate; $("modalAudioEl").playbackRate = rate; }
     function getAudioUrl(podcast, download = false) {
-      if (!activeNotebook || !podcast) return "#";
-      const base = `/api/notebooks/${encodeURIComponent(activeNotebook.id)}/podcasts/${encodeURIComponent(podcast.id)}/audio`;
-      return download ? `${base}?download=1` : base;
+      if (!podcast) return "#";
+      if (IS_READ_ONLY) {
+        const base = `/api/shared/${encodeURIComponent(SHARE_ID)}/podcasts/${encodeURIComponent(podcast.id)}/audio`;
+        return download ? `${base}?download=1` : base;
+      }
+      if (!activeNotebook) return "#";
+      const params = new URLSearchParams();
+      if (download) params.set("download", "1");
+      if (authToken) params.set("token", authToken);
+      const q = params.toString();
+      return `/api/notebooks/${encodeURIComponent(activeNotebook.id)}/podcasts/${encodeURIComponent(podcast.id)}/audio${q ? "?" + q : ""}`;
     }
 
     function selectActivePodcast(podcast) {
       activePodcast = podcast || null;
       if (!activePodcast) {
-        podcastMiniPlayer.classList.add("hidden");
-        miniAudioEl.removeAttribute("src");
-        miniAudioEl.load();
+        $("podcastMiniPlayer").classList.add("hidden");
+        $("podcastEmptyReadOnly").classList.toggle("hidden", !IS_READ_ONLY);
+        $("miniAudioEl").removeAttribute("src"); $("miniAudioEl").load();
         return;
       }
-      miniPodTitle.textContent = activePodcast.title;
-      const styleLbl = POD_STYLE_LABELS[activePodcast.style] || "Deep Dive";
-      miniPodMeta.textContent = `${styleLbl} \u00B7 ${formatTime(activePodcast.duration_sec)} \u00B7 ${(activePodcast.dialogue || []).length} turns`;
-
+      $("podcastEmptyReadOnly").classList.add("hidden");
+      $("miniPodTitle").textContent = activePodcast.title;
+      $("miniPodMeta").textContent = `${POD_STYLE_LABELS[activePodcast.style] || "Deep Dive"} \u00B7 ${formatTime(activePodcast.duration_sec)} \u00B7 ${(activePodcast.dialogue || []).length} turns`;
       if (activePodcast.has_audio) {
-        miniAudioEl.classList.remove("hidden");
-        miniAudioEl.src = getAudioUrl(activePodcast, false);
-        miniPodDownload.href = getAudioUrl(activePodcast, true);
-        miniPodDownload.classList.remove("hidden");
+        $("miniAudioEl").classList.remove("hidden");
+        $("miniAudioEl").src = getAudioUrl(activePodcast, false);
+        $("miniPodDownload").href = getAudioUrl(activePodcast, true);
+        $("miniPodDownload").classList.remove("hidden");
       } else {
-        miniAudioEl.classList.add("hidden");
-        miniPodDownload.classList.add("hidden");
+        $("miniAudioEl").classList.add("hidden");
+        $("miniPodDownload").classList.add("hidden");
       }
-      podcastMiniPlayer.classList.remove("hidden");
+      $("podcastMiniPlayer").classList.remove("hidden");
       renderPodcastEpisodes();
     }
 
     function renderPodcastEpisodes() {
       const pods = activeNotebook?.podcasts || [];
-      if (pods.length <= 1) {
-        podcastEpisodesList.classList.add("hidden");
-        podcastEpisodesList.innerHTML = "";
-        return;
-      }
-      podcastEpisodesList.classList.remove("hidden");
-      podcastEpisodesList.innerHTML = `<div class="text-[10px] uppercase tracking-wider text-purple-200/70">Saved Episodes (${pods.length})</div>`;
+      if (pods.length <= 1) { $("podcastEpisodesList").classList.add("hidden"); $("podcastEpisodesList").innerHTML = ""; return; }
+      $("podcastEpisodesList").classList.remove("hidden");
+      $("podcastEpisodesList").innerHTML = `<div class="text-[10px] uppercase tracking-wider text-purple-200/70">Saved Episodes (${pods.length})</div>`;
       pods.forEach((p) => {
-        const isCurrent = activePodcast && activePodcast.id === p.id;
+        const cur = activePodcast && activePodcast.id === p.id;
         const row = document.createElement("div");
-        row.className = `flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg text-[11px] cursor-pointer transition ${
-          isCurrent ? "bg-purple-500/20 text-white border border-purple-400/40" : "bg-[#14171d] text-gray-300 hover:bg-[#1d212b]"
-        }`;
+        row.className = `flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg text-[11px] cursor-pointer ${cur ? "bg-purple-500/20 text-white border border-purple-400/40" : "bg-[#14171d] text-gray-300 hover:bg-[#1d212b]"}`;
         row.innerHTML = `<span class="truncate flex-1">&#127911; ${escapeHtml(p.title)}</span><span class="text-[10px] text-gray-400 shrink-0">${formatTime(p.duration_sec)}</span>`;
         row.onclick = () => selectActivePodcast(p);
-        podcastEpisodesList.appendChild(row);
+        $("podcastEpisodesList").appendChild(row);
       });
     }
 
     function renderPodcastSection() {
       const pods = activeNotebook?.podcasts || [];
-      if (pods.length) {
-        const keep = activePodcast && pods.find((p) => p.id === activePodcast.id);
-        selectActivePodcast(keep || pods[0]);
-      } else {
-        selectActivePodcast(null);
-        podcastEpisodesList.classList.add("hidden");
-      }
+      if (pods.length) selectActivePodcast((activePodcast && pods.find((p) => p.id === activePodcast.id)) || pods[0]);
+      else { selectActivePodcast(null); $("podcastEpisodesList").classList.add("hidden"); }
     }
 
     async function generatePodcast() {
-      if (!activeNotebook || isGeneratingPodcast) return;
-      podcastError.classList.add("hidden");
-
-      if (!activeNotebook.sources?.length) {
-        openAddSourceModal();
-        return;
-      }
-      if (!selectedSourceIds.size) {
-        podcastError.textContent = "Check at least one source in the Sources panel first.";
-        podcastError.classList.remove("hidden");
-        return;
-      }
-
-      isGeneratingPodcast = true;
-      generatePodcastBtn.disabled = true;
-      podcastStatus.textContent = "Writing Alex & Maya script + synthesizing dual neural voices (~10-20s)...";
-      podcastStatus.classList.remove("hidden");
-
+      if (!activeNotebook || isGeneratingPodcast || IS_READ_ONLY) return;
+      $("podcastError").classList.add("hidden");
+      if (!activeNotebook.sources?.length) { openAddSourceModal(); return; }
+      if (!selectedSourceIds.size) { $("podcastError").textContent = "Check at least one source first."; $("podcastError").classList.remove("hidden"); return; }
+      isGeneratingPodcast = true; $("generatePodcastBtn").disabled = true;
+      $("podcastStatus").textContent = "Writing script + synthesizing Alex & Maya voices (~15s)...";
+      $("podcastStatus").classList.remove("hidden");
       try {
-        const resp = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/podcast/generate`, {
+        const r = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/podcast/generate`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            style: selectedPodcastStyle,
-            custom_focus: podcastFocusInput.value.trim(),
-            selected_source_ids: Array.from(selectedSourceIds),
-          }),
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ style: selectedPodcastStyle, custom_focus: $("podcastFocusInput").value.trim(), selected_source_ids: Array.from(selectedSourceIds) }),
         });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.detail || `Failed (HTTP ${resp.status})`);
-
-        activeNotebook.podcasts = [data.podcast, ...(activeNotebook.podcasts || [])];
-        podcastFocusInput.value = "";
-        selectActivePodcast(data.podcast);
-        openPodcastModal();
-      } catch (err) {
-        podcastError.textContent = err.message;
-        podcastError.classList.remove("hidden");
-      } finally {
-        podcastStatus.classList.add("hidden");
-        isGeneratingPodcast = false;
-        generatePodcastBtn.disabled = false;
-      }
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+        activeNotebook.podcasts = [d.podcast, ...(activeNotebook.podcasts || [])];
+        $("podcastFocusInput").value = "";
+        selectActivePodcast(d.podcast); openPodcastModal();
+      } catch (err) { $("podcastError").textContent = err.message; $("podcastError").classList.remove("hidden"); }
+      finally { $("podcastStatus").classList.add("hidden"); isGeneratingPodcast = false; $("generatePodcastBtn").disabled = false; }
     }
 
     function openPodcastModal() {
       if (!activePodcast) return;
-      miniAudioEl.pause();
-      stopBrowserSpeech();
-
-      const styleLbl = POD_STYLE_LABELS[activePodcast.style] || "Deep Dive";
-      podModalBadge.textContent = `\uD83C\uDFA7 ${styleLbl} \u00B7 ${formatTime(activePodcast.duration_sec)}`;
-      podModalTitle.textContent = activePodcast.title;
-      podModalSummary.textContent = activePodcast.summary || "";
-      podModalCopyBtn.textContent = "Copy Script";
-
+      $("miniAudioEl").pause();
+      $("podModalBadge").textContent = `\uD83C\uDFA7 ${POD_STYLE_LABELS[activePodcast.style] || "Deep Dive"} \u00B7 ${formatTime(activePodcast.duration_sec)}`;
+      $("podModalTitle").textContent = activePodcast.title;
+      $("podModalSummary").textContent = activePodcast.summary || "";
+      $("podModalCopyBtn").textContent = "Copy Script";
       if (activePodcast.has_audio) {
-        podModalAudioWrap.classList.remove("hidden");
-        podModalFallbackWrap.classList.add("hidden");
-        podModalDownload.classList.remove("hidden");
-        podModalDownload.href = getAudioUrl(activePodcast, true);
-        modalAudioEl.src = getAudioUrl(activePodcast, false);
+        $("podModalAudioWrap").classList.remove("hidden");
+        $("podModalDownload").classList.remove("hidden");
+        $("podModalDownload").href = getAudioUrl(activePodcast, true);
+        $("modalAudioEl").src = getAudioUrl(activePodcast, false);
       } else {
-        podModalAudioWrap.classList.add("hidden");
-        podModalFallbackWrap.classList.remove("hidden");
-        podModalDownload.classList.add("hidden");
-        modalAudioEl.removeAttribute("src");
+        $("podModalAudioWrap").classList.add("hidden");
+        $("podModalDownload").classList.add("hidden");
       }
-
-      podTranscriptList.innerHTML = "";
-      (activePodcast.dialogue || []).forEach((line, idx) => {
+      $("podTranscriptList").innerHTML = "";
+      (activePodcast.dialogue || []).forEach((line) => {
         const isAlex = line.speaker === "Alex";
         const row = document.createElement("button");
         row.type = "button";
-        row.dataset.index = String(idx);
         row.dataset.start = String(line.start || 0);
         row.dataset.end = String(line.end || 0);
         row.className = "transcript-row w-full text-left p-3 rounded-xl bg-[#14171c] hover:bg-[#1c2129] border border-[#282e38] transition flex items-start gap-3";
-        row.innerHTML = `
-          <div class="shrink-0 w-14 pt-0.5">
-            <span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-              isAlex ? "bg-blue-500/20 text-blue-300 border border-blue-400/35" : "bg-pink-500/20 text-pink-300 border border-pink-400/35"
-            }">${escapeHtml(line.speaker)}</span>
-            <div class="text-[10px] text-gray-500 mt-1 pl-1">${formatTime(line.start)}</div>
-          </div>
-          <div class="text-xs sm:text-sm text-gray-200 leading-relaxed flex-1">${escapeHtml(line.text)}</div>
-        `;
-        row.onclick = () => {
-          if (activePodcast.has_audio) {
-            modalAudioEl.currentTime = Number(line.start || 0);
-            modalAudioEl.play().catch(() => {});
-          }
-        };
-        podTranscriptList.appendChild(row);
+        row.innerHTML = `<div class="shrink-0 w-14 pt-0.5"><span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full ${isAlex ? "bg-blue-500/20 text-blue-300 border border-blue-400/35" : "bg-pink-500/20 text-pink-300 border border-pink-400/35"}">${escapeHtml(line.speaker)}</span><div class="text-[10px] text-gray-500 mt-1 pl-1">${formatTime(line.start)}</div></div><div class="text-xs sm:text-sm text-gray-200 leading-relaxed flex-1">${escapeHtml(line.text)}</div>`;
+        row.onclick = () => { if (activePodcast.has_audio) { $("modalAudioEl").currentTime = Number(line.start || 0); $("modalAudioEl").play().catch(() => {}); } };
+        $("podTranscriptList").appendChild(row);
       });
-
-      podcastModal.classList.remove("hidden");
+      $("podcastModal").classList.remove("hidden");
     }
+    function closePodcastModal() { $("modalAudioEl").pause(); $("podcastModal").classList.add("hidden"); }
 
-    function closePodcastModal() {
-      modalAudioEl.pause();
-      stopBrowserSpeech();
-      podcastModal.classList.add("hidden");
-    }
-
-    modalAudioEl.addEventListener("timeupdate", () => {
-      const t = modalAudioEl.currentTime;
-      const rows = podTranscriptList.querySelectorAll(".transcript-row");
-      rows.forEach((row) => {
-        const s = Number(row.dataset.start || 0);
-        const e = Number(row.dataset.end || 0);
-        const active = t >= s && t < e;
-        row.classList.toggle("transcript-line-active", active);
+    $("modalAudioEl").addEventListener("timeupdate", () => {
+      const t = $("modalAudioEl").currentTime;
+      $("podTranscriptList").querySelectorAll(".transcript-row").forEach((r) => {
+        r.classList.toggle("transcript-line-active", t >= Number(r.dataset.start) && t < Number(r.dataset.end));
       });
     });
-
-    podModalCopyBtn.addEventListener("click", async () => {
+    $("podModalCopyBtn").addEventListener("click", async () => {
       if (!activePodcast) return;
-      const scriptText = `# ${activePodcast.title}\n\n` + (activePodcast.dialogue || []).map((l) => `**${l.speaker}:** ${l.text}`).join("\n\n");
-      try {
-        await navigator.clipboard.writeText(scriptText);
-        podModalCopyBtn.textContent = "Copied \u2713";
-        setTimeout(() => (podModalCopyBtn.textContent = "Copy Script"), 1500);
-      } catch {}
+      const txt = `# ${activePodcast.title}\n\n` + (activePodcast.dialogue || []).map((l) => `**${l.speaker}:** ${l.text}`).join("\n\n");
+      try { await navigator.clipboard.writeText(txt); $("podModalCopyBtn").textContent = "Copied \u2713"; setTimeout(() => ($("podModalCopyBtn").textContent = "Copy Script"), 1500); } catch {}
+    });
+    $("podModalDeleteBtn").addEventListener("click", async () => {
+      if (!activePodcast || !activeNotebook || IS_READ_ONLY) return;
+      const pid = activePodcast.id;
+      await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/podcasts/${encodeURIComponent(pid)}`, { method: "DELETE", headers: authHeaders() });
+      activeNotebook.podcasts = (activeNotebook.podcasts || []).filter((p) => p.id !== pid);
+      closePodcastModal(); activePodcast = null; renderPodcastSection();
     });
 
-    podModalDeleteBtn.addEventListener("click", async () => {
-      if (!activePodcast || !activeNotebook) return;
-      const idToDelete = activePodcast.id;
-      await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/podcasts/${encodeURIComponent(idToDelete)}`, {
-        method: "DELETE",
-      });
-      activeNotebook.podcasts = (activeNotebook.podcasts || []).filter((p) => p.id !== idToDelete);
-      closePodcastModal();
-      activePodcast = null;
-      renderPodcastSection();
-    });
-
-    function stopBrowserSpeech() {
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-      isBrowserSpeaking = false;
-      browserSpeakBtn.textContent = "\u25B6\uFE0F Play Voices";
-    }
-
-    function toggleBrowserSpeech() {
-      if (!("speechSynthesis" in window) || !activePodcast) return;
-      if (isBrowserSpeaking) {
-        stopBrowserSpeech();
-        return;
-      }
-      isBrowserSpeaking = true;
-      browserSpeakBtn.textContent = "\u23F9\uFE0F Stop";
-      const lines = activePodcast.dialogue || [];
-      let idx = 0;
-      const speakNext = () => {
-        if (!isBrowserSpeaking || idx >= lines.length) {
-          stopBrowserSpeech();
-          return;
-        }
-        const line = lines[idx];
-        const utter = new SpeechSynthesisUtterance(line.text);
-        utter.pitch = line.speaker === "Maya" ? 1.12 : 0.92;
-        utter.rate = 1.02;
-        podTranscriptList.querySelectorAll(".transcript-row").forEach((r, i) => {
-          r.classList.toggle("transcript-line-active", i === idx);
-        });
-        utter.onend = () => {
-          idx += 1;
-          speakNext();
-        };
-        window.speechSynthesis.speak(utter);
-      };
-      speakNext();
-    }
-
+    // Modals & Notes
     function openPassageModal(key) {
-      const c = citationRegistry[key];
-      if (!c) return;
-      passageTitle.textContent = `[${c.id}] ${c.source_title}`;
-      passageMeta.textContent = `Source type: ${c.source_type} \u00B7 Passage #${c.chunk_index}`;
-      passageBody.textContent = c.excerpt || "";
-      passageModal.classList.remove("hidden");
+      const c = citationRegistry[key]; if (!c) return;
+      $("passageTitle").textContent = `[${c.id}] ${c.source_title}`;
+      $("passageMeta").textContent = `Source type: ${c.source_type} \u00B7 Passage #${c.chunk_index}`;
+      $("passageBody").textContent = c.excerpt || "";
+      $("passageModal").classList.remove("hidden");
     }
-
-    function closePassageModal() {
-      passageModal.classList.add("hidden");
-    }
-
-    function openAddSourceModal() {
-      addSourceError.classList.add("hidden");
-      addSourceStatus.classList.add("hidden");
-      switchSourceTab("file");
-      addSourceModal.classList.remove("hidden");
-    }
-
-    function closeAddSourceModal() {
-      addSourceModal.classList.add("hidden");
-    }
-
-    function openNewNoteModal() {
-      document.getElementById("manualNoteTitle").value = "";
-      document.getElementById("manualNoteContent").value = "";
-      newNoteModal.classList.remove("hidden");
-      document.getElementById("manualNoteTitle").focus();
-    }
-
-    function closeNewNoteModal() {
-      newNoteModal.classList.add("hidden");
-    }
+    function closePassageModal() { $("passageModal").classList.add("hidden"); }
+    function openAddSourceModal() { if (IS_READ_ONLY) return; $("addSourceError").classList.add("hidden"); $("addSourceStatus").classList.add("hidden"); switchSourceTab("file"); $("addSourceModal").classList.remove("hidden"); }
+    function closeAddSourceModal() { $("addSourceModal").classList.add("hidden"); }
+    function openNewNoteModal() { if (IS_READ_ONLY) return; $("manualNoteTitle").value = ""; $("manualNoteContent").value = ""; $("newNoteModal").classList.remove("hidden"); $("manualNoteTitle").focus(); }
+    function closeNewNoteModal() { $("newNoteModal").classList.add("hidden"); }
 
     function openNoteViewer(note) {
       openViewerNote = note;
       const meta = NOTE_META[note.note_type] || NOTE_META.note;
-      viewerNoteBadge.textContent = `${meta.icon} ${meta.label}`;
-      viewerNoteTitle.textContent = note.title;
-      viewerNoteBody.innerHTML = marked.parse(note.content || "");
-      viewerCopyBtn.textContent = "Copy";
-      noteViewerModal.classList.remove("hidden");
+      $("viewerNoteBadge").textContent = `${meta.icon} ${meta.label}`;
+      $("viewerNoteTitle").textContent = note.title;
+      $("viewerNoteBody").innerHTML = marked.parse(note.content || "");
+      $("viewerCopyBtn").textContent = "Copy";
+      $("noteViewerModal").classList.remove("hidden");
     }
+    function closeNoteViewer() { $("noteViewerModal").classList.add("hidden"); openViewerNote = null; }
 
-    function closeNoteViewer() {
-      noteViewerModal.classList.add("hidden");
-      openViewerNote = null;
-    }
-
-    viewerCopyBtn.addEventListener("click", async () => {
+    $("viewerCopyBtn").addEventListener("click", async () => {
       if (!openViewerNote) return;
-      try {
-        await navigator.clipboard.writeText(openViewerNote.content || "");
-        viewerCopyBtn.textContent = "Copied \u2713";
-        setTimeout(() => (viewerCopyBtn.textContent = "Copy"), 1500);
-      } catch {
-        viewerCopyBtn.textContent = "Failed";
-      }
+      try { await navigator.clipboard.writeText(openViewerNote.content || ""); $("viewerCopyBtn").textContent = "Copied \u2713"; setTimeout(() => ($("viewerCopyBtn").textContent = "Copy"), 1500); } catch {}
     });
-
-    viewerMdBtn.addEventListener("click", () => {
-      if (!openViewerNote) return;
-      const md = `# ${openViewerNote.title}\n\n${openViewerNote.content}\n`;
-      downloadMarkdown(`${slugify(openViewerNote.title)}.md`, md);
-    });
-
-    viewerDeleteBtn.addEventListener("click", async () => {
-      if (!openViewerNote || !activeNotebook) return;
-      await deleteNoteById(openViewerNote.id);
-      closeNoteViewer();
-    });
+    $("viewerMdBtn").addEventListener("click", () => { if (openViewerNote) downloadMarkdown(`${slugify(openViewerNote.title)}.md`, `# ${openViewerNote.title}\n\n${openViewerNote.content}\n`); });
+    $("viewerDeleteBtn").addEventListener("click", async () => { if (openViewerNote && !IS_READ_ONLY) { await deleteNoteById(openViewerNote.id); closeNoteViewer(); } });
 
     function switchSourceTab(tab) {
-      uploadSourceForm.classList.toggle("hidden", tab !== "file");
-      urlSourceForm.classList.toggle("hidden", tab !== "url");
-      textSourceForm.classList.toggle("hidden", tab !== "text");
-      ["file", "url", "text"].forEach((t) => {
-        const btn = document.getElementById(t === "file" ? "srcTabFile" : t === "url" ? "srcTabUrl" : "srcTabText");
-        btn.className = t === tab
-          ? "py-1.5 rounded-lg bg-[#262c35] text-white"
-          : "py-1.5 rounded-lg text-gray-400 hover:text-white";
+      $("uploadSourceForm").classList.toggle("hidden", tab !== "file");
+      $("urlSourceForm").classList.toggle("hidden", tab !== "url");
+      $("textSourceForm").classList.toggle("hidden", tab !== "text");
+      ["file","url","text"].forEach((t) => {
+        $(t === "file" ? "srcTabFile" : t === "url" ? "srcTabUrl" : "srcTabText").className =
+          t === tab ? "py-1.5 rounded-lg bg-[#262c35] text-white" : "py-1.5 rounded-lg text-gray-400 hover:text-white";
       });
-      addSourceError.classList.add("hidden");
-      addSourceStatus.classList.add("hidden");
     }
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        closeAddSourceModal();
-        closePassageModal();
-        closeNewNoteModal();
-        closeNoteViewer();
-        closePodcastModal();
-      }
-    });
-
-    sourceFileInput.addEventListener("change", () => {
-      const file = sourceFileInput.files?.[0];
-      chosenFileName.textContent = file ? `Selected: ${file.name}` : "Max size 15 MB \u2014 automatically chunked & embedded";
-    });
-
-    function showSourceMsg(errMsg, statusMsg) {
-      if (errMsg) {
-        addSourceError.textContent = errMsg;
-        addSourceError.classList.remove("hidden");
-      } else {
-        addSourceError.classList.add("hidden");
-      }
-      if (statusMsg) {
-        addSourceStatus.textContent = statusMsg;
-        addSourceStatus.classList.remove("hidden");
-      } else {
-        addSourceStatus.classList.add("hidden");
-      }
-    }
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeAuthModal(); closeShareModal(); closeAddSourceModal(); closePassageModal(); closeNewNoteModal(); closeNoteViewer(); closePodcastModal(); } });
+    $("sourceFileInput").addEventListener("change", () => { const f = $("sourceFileInput").files?.[0]; $("chosenFileName").textContent = f ? `Selected: ${f.name}` : "Max 15 MB \u2014 auto chunked & embedded"; });
 
     function renderNotes() {
       const notes = activeNotebook?.notes || [];
-      notesCountBadge.textContent = String(notes.length);
-      notesList.innerHTML = "";
-
-      if (!notes.length) {
-        notesList.innerHTML = `
-          <div class="p-3 rounded-xl bg-[#1a1d22] border border-dashed border-[#2c313a] text-[11px] text-gray-500 text-center leading-relaxed">
-            Click any Study Tool above, write a <strong class="text-gray-300">+ Note</strong>, or pin a chat answer to save it here.
-          </div>
-        `;
-        return;
-      }
-
+      $("notesCountBadge").textContent = String(notes.length);
+      $("notesList").innerHTML = "";
+      if (!notes.length) { $("notesList").innerHTML = `<div class="p-3 rounded-xl bg-[#1a1d22] border border-dashed border-[#2c313a] text-[11px] text-gray-500 text-center">No saved notes yet.</div>`; return; }
       notes.forEach((note) => {
         const meta = NOTE_META[note.note_type] || NOTE_META.note;
-        const preview = (note.content || "").replace(/[#*_`>-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 90);
+        const preview = (note.content || "").replace(/[#*_`>-]/g," ").replace(/\s+/g," ").trim().slice(0,85);
         const card = document.createElement("div");
         card.className = "group p-2.5 rounded-xl bg-[#1c2026] hover:bg-[#222730] border border-[#2c313a] hover:border-blue-400/45 cursor-pointer transition";
-        card.innerHTML = `
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <div class="text-[10px] text-blue-300 font-medium">${meta.icon} ${meta.label}</div>
-              <div class="text-xs font-medium text-gray-100 truncate mt-0.5">${escapeHtml(note.title)}</div>
-              <div class="text-[11px] text-gray-400 line-clamp-2 mt-1 leading-snug">${escapeHtml(preview)}</div>
-            </div>
-            <button type="button" class="del-note-btn opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400 text-sm px-1 transition" title="Delete note">&times;</button>
-          </div>
-        `;
+        card.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="min-w-0 flex-1"><div class="text-[10px] text-blue-300 font-medium">${meta.icon} ${meta.label}</div><div class="text-xs font-medium text-gray-100 truncate mt-0.5">${escapeHtml(note.title)}</div><div class="text-[11px] text-gray-400 line-clamp-2 mt-1">${escapeHtml(preview)}</div></div>${IS_READ_ONLY ? "" : `<button type="button" class="del-note-btn opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400 text-sm px-1">&times;</button>`}</div>`;
         card.addEventListener("click", () => openNoteViewer(note));
-        card.querySelector(".del-note-btn").addEventListener("click", async (e) => {
-          e.stopPropagation();
-          await deleteNoteById(note.id);
-        });
-        notesList.appendChild(card);
+        const delBtn = card.querySelector(".del-note-btn");
+        if (delBtn) delBtn.addEventListener("click", async (e) => { e.stopPropagation(); await deleteNoteById(note.id); });
+        $("notesList").appendChild(card);
       });
     }
 
     async function deleteNoteById(noteId) {
-      if (!activeNotebook) return;
-      await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/notes/${encodeURIComponent(noteId)}`, {
-        method: "DELETE",
-      });
+      if (!activeNotebook || IS_READ_ONLY) return;
+      await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/notes/${encodeURIComponent(noteId)}`, { method: "DELETE", headers: authHeaders() });
       activeNotebook.notes = (activeNotebook.notes || []).filter((n) => n.id !== noteId);
       renderNotes();
     }
 
     async function generateStudioDoc(tool) {
-      if (!activeNotebook || isGeneratingStudio) return;
-      studioError.classList.add("hidden");
-
-      if (!activeNotebook.sources?.length) {
-        openAddSourceModal();
-        return;
-      }
-      if (!selectedSourceIds.size) {
-        studioError.textContent = "Check at least one source in the Sources panel first.";
-        studioError.classList.remove("hidden");
-        return;
-      }
-
+      if (!activeNotebook || isGeneratingStudio || IS_READ_ONLY) return;
+      $("studioError").classList.add("hidden");
+      if (!activeNotebook.sources?.length) { openAddSourceModal(); return; }
+      if (!selectedSourceIds.size) { $("studioError").textContent = "Check at least one source first."; $("studioError").classList.remove("hidden"); return; }
       isGeneratingStudio = true;
       document.querySelectorAll(".studio-gen-btn").forEach((b) => (b.disabled = true));
-      const meta = NOTE_META[tool] || NOTE_META.note;
-      studioStatus.textContent = `Generating ${meta.label} from ${selectedSourceIds.size} source(s)...`;
-      studioStatus.classList.remove("hidden");
-
+      $("studioStatus").textContent = `Generating ${(NOTE_META[tool] || NOTE_META.note).label}...`;
+      $("studioStatus").classList.remove("hidden");
       try {
-        const resp = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/studio/generate`, {
+        const r = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/studio/generate`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            tool,
-            selected_source_ids: Array.from(selectedSourceIds),
-          }),
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ tool, selected_source_ids: Array.from(selectedSourceIds) }),
         });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.detail || `Failed (HTTP ${resp.status})`);
-
-        activeNotebook.notes = [data.note, ...(activeNotebook.notes || [])];
-        renderNotes();
-        openNoteViewer(data.note);
-      } catch (err) {
-        studioError.textContent = err.message;
-        studioError.classList.remove("hidden");
-      } finally {
-        studioStatus.classList.add("hidden");
-        isGeneratingStudio = false;
-        document.querySelectorAll(".studio-gen-btn").forEach((b) => (b.disabled = false));
-      }
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+        activeNotebook.notes = [d.note, ...(activeNotebook.notes || [])];
+        renderNotes(); openNoteViewer(d.note);
+      } catch (err) { $("studioError").textContent = err.message; $("studioError").classList.remove("hidden"); }
+      finally { $("studioStatus").classList.add("hidden"); isGeneratingStudio = false; document.querySelectorAll(".studio-gen-btn").forEach((b) => (b.disabled = false)); }
     }
 
-    async function pinAnswerToNote(questionText, answerText, btnEl) {
-      if (!activeNotebook || !answerText) return;
+    async function pinAnswerToNote(qText, aText, btnEl) {
+      if (!activeNotebook || !aText || IS_READ_ONLY) return;
       btnEl.disabled = true;
-      const title = (questionText || "Pinned Answer").slice(0, 75);
       try {
-        const resp = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/notes`, {
+        const r = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/notes`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title, content: answerText, note_type: "pinned" }),
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ title: (qText || "Pinned Answer").slice(0,75), content: aText, note_type: "pinned" }),
         });
-        const data = await resp.json();
-        if (resp.ok && data.note) {
-          activeNotebook.notes = [data.note, ...(activeNotebook.notes || [])];
-          renderNotes();
-          btnEl.textContent = "Saved \u2713";
-          return;
-        }
+        const d = await r.json();
+        if (r.ok && d.note) { activeNotebook.notes = [d.note, ...(activeNotebook.notes || [])]; renderNotes(); btnEl.textContent = "Saved \u2713"; return; }
       } catch {}
       btnEl.disabled = false;
     }
 
-    newNoteForm.addEventListener("submit", async (e) => {
+    $("newNoteForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!activeNotebook) return;
-      const btn = document.getElementById("manualNoteSaveBtn");
-      btn.disabled = true;
+      if (!activeNotebook || IS_READ_ONLY) return;
+      $("manualNoteSaveBtn").disabled = true;
       try {
-        const resp = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/notes`, {
+        const r = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/notes`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title: document.getElementById("manualNoteTitle").value.trim(),
-            content: document.getElementById("manualNoteContent").value.trim(),
-            note_type: "note",
-          }),
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ title: $("manualNoteTitle").value.trim(), content: $("manualNoteContent").value.trim(), note_type: "note" }),
         });
-        const data = await resp.json();
-        if (resp.ok && data.note) {
-          activeNotebook.notes = [data.note, ...(activeNotebook.notes || [])];
-          renderNotes();
-          closeNewNoteModal();
-        }
-      } finally {
-        btn.disabled = false;
-      }
+        const d = await r.json();
+        if (r.ok && d.note) { activeNotebook.notes = [d.note, ...(activeNotebook.notes || [])]; renderNotes(); closeNewNoteModal(); }
+      } finally { $("manualNoteSaveBtn").disabled = false; }
     });
 
     function renderSources() {
       const sources = activeNotebook?.sources || [];
-      sourcesList.innerHTML = "";
-      sourceCountLabel.textContent = `${selectedSourceIds.size} of ${sources.length} source${sources.length === 1 ? "" : "s"} selected`;
-      selectAllSources.checked = sources.length > 0 && selectedSourceIds.size === sources.length;
-
-      if (!sources.length) {
-        sourcesList.innerHTML = `
-          <div class="p-4 rounded-xl bg-[#1b1f24] border border-dashed border-[#303640] text-center text-xs text-gray-400 leading-relaxed">
-            No sources yet.<br/>Click <strong class="text-blue-300">+ Add</strong> to upload PDFs, YouTube links, web articles, or notes.
-          </div>
-        `;
-        return;
-      }
-
+      $("sourcesList").innerHTML = "";
+      $("sourceCountLabel").textContent = IS_READ_ONLY ? `${sources.length} source${sources.length === 1 ? "" : "s"}` : `${selectedSourceIds.size} of ${sources.length} selected`;
+      $("selectAllSources").checked = sources.length > 0 && selectedSourceIds.size === sources.length;
+      if (!sources.length) { $("sourcesList").innerHTML = `<div class="p-4 rounded-xl bg-[#1b1f24] border border-dashed border-[#303640] text-center text-xs text-gray-400">No sources yet.</div>`; return; }
       sources.forEach((src) => {
         const checked = selectedSourceIds.has(src.id);
-        const icon = src.source_type.startsWith("pdf")
-          ? "&#128196;"
-          : src.source_type === "youtube"
-            ? "&#127916;"
-            : src.source_type === "web"
-              ? "&#127760;"
-              : "&#128221;";
-
+        const icon = src.source_type.startsWith("pdf") ? "&#128196;" : src.source_type === "youtube" ? "&#127916;" : src.source_type === "web" ? "&#127760;" : "&#128221;";
         const card = document.createElement("div");
-        card.className = `group p-2.5 rounded-xl border transition flex items-start gap-2.5 ${
-          checked ? "bg-[#1e242c] border-blue-500/40" : "bg-[#191c21] border-[#282d35] opacity-70"
-        }`;
-        card.innerHTML = `
-          <input type="checkbox" ${checked ? "checked" : ""} class="source-cb mt-1 accent-blue-500 shrink-0" />
-          <div class="min-w-0 flex-1">
-            <div class="text-xs font-medium text-gray-100 line-clamp-2 leading-snug">${icon} ${escapeHtml(src.title)}</div>
-            <div class="text-[10px] text-gray-400 mt-1">${escapeHtml(src.source_type)} &middot; ${src.chunk_count} chunks</div>
-          </div>
-          <button type="button" class="del-src-btn opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400 text-sm px-1 transition" title="Remove source">&times;</button>
-        `;
-
-        card.querySelector(".source-cb").addEventListener("change", (e) => {
-          if (e.target.checked) selectedSourceIds.add(src.id);
-          else selectedSourceIds.delete(src.id);
-          renderSources();
-        });
-
-        card.querySelector(".del-src-btn").addEventListener("click", async () => {
-          if (isStreaming) return;
-          await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/sources/${encodeURIComponent(src.id)}`, {
-            method: "DELETE",
-          });
-          await loadNotebook(activeNotebook.id);
-        });
-
-        sourcesList.appendChild(card);
+        card.className = `group p-2.5 rounded-xl border transition flex items-start gap-2.5 ${checked || IS_READ_ONLY ? "bg-[#1e242c] border-blue-500/40" : "bg-[#191c21] border-[#282d35] opacity-70"}`;
+        card.innerHTML = `${IS_READ_ONLY ? "" : `<input type="checkbox" ${checked ? "checked" : ""} class="source-cb mt-1 accent-blue-500 shrink-0" />`}<div class="min-w-0 flex-1"><div class="text-xs font-medium text-gray-100 line-clamp-2">${icon} ${escapeHtml(src.title)}</div><div class="text-[10px] text-gray-400 mt-1">${escapeHtml(src.source_type)} &middot; ${src.chunk_count} chunks</div></div>${IS_READ_ONLY ? "" : `<button type="button" class="del-src-btn opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400 text-sm px-1">&times;</button>`}`;
+        const cb = card.querySelector(".source-cb");
+        if (cb) cb.addEventListener("change", (e) => { if (e.target.checked) selectedSourceIds.add(src.id); else selectedSourceIds.delete(src.id); renderSources(); });
+        const del = card.querySelector(".del-src-btn");
+        if (del) del.addEventListener("click", async () => { if (isStreaming) return; await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/sources/${encodeURIComponent(src.id)}`, { method: "DELETE", headers: authHeaders() }); await loadNotebook(activeNotebook.id); });
+        $("sourcesList").appendChild(card);
       });
     }
+    $("selectAllSources").addEventListener("change", () => { selectedSourceIds = $("selectAllSources").checked ? new Set((activeNotebook?.sources || []).map((s) => s.id)) : new Set(); renderSources(); });
 
-    selectAllSources.addEventListener("change", () => {
-      const sources = activeNotebook?.sources || [];
-      selectedSourceIds = selectAllSources.checked ? new Set(sources.map((s) => s.id)) : new Set();
-      renderSources();
-    });
-
-    function renderGroundedMarkdown(rawText, citations, msgKey) {
-      const citeMap = {};
-      (citations || []).forEach((c) => {
-        const regKey = `${msgKey}_${c.id}`;
-        citationRegistry[regKey] = c;
-        citeMap[String(c.id)] = regKey;
-      });
-      const html = marked.parse(rawText || "");
-      return html.replace(/\[(\d+)\]/g, (match, num) => {
-        const regKey = citeMap[num];
-        if (!regKey) return match;
-        return `<button type="button" onclick="openPassageModal('${regKey}')" class="cite-btn" title="Click to view source passage">${num}</button>`;
-      });
+    function renderGroundedMarkdown(raw, citations, msgKey) {
+      const map = {};
+      (citations || []).forEach((c) => { const k = `${msgKey}_${c.id}`; citationRegistry[k] = c; map[String(c.id)] = k; });
+      return marked.parse(raw || "").replace(/\[(\d+)\]/g, (m, num) => map[num] ? `<button type="button" onclick="openPassageModal('${map[num]}')" class="cite-btn">${num}</button>` : m);
     }
 
-    function appendMessageBubble(role, content, citations = [], msgKey = "m", relatedQuestion = "") {
+    function appendMessageBubble(role, content, citations = [], msgKey = "m", relatedQ = "") {
       const wrap = document.createElement("div");
       if (role === "user") {
         wrap.className = "flex justify-end";
         wrap.innerHTML = `<div class="max-w-[85%] px-4 py-2.5 rounded-2xl bg-blue-500/20 border border-blue-400/35 text-sm text-white">${escapeHtml(content)}</div>`;
       } else {
         wrap.className = "p-4 rounded-2xl bg-[#1a1d22] border border-[#2a2f38] space-y-3";
-        wrap.innerHTML = `
-          <div class="status-line hidden text-xs text-blue-300"></div>
-          <div class="prose-body text-sm">${renderGroundedMarkdown(content, citations, msgKey)}</div>
-          <div class="citations-bar hidden pt-2.5 border-t border-[#262b33] flex flex-wrap gap-1.5"></div>
-          <div class="msg-footer hidden pt-1 flex items-center justify-end gap-2">
-            <button type="button" class="pin-note-btn text-[11px] px-2.5 py-1 rounded-lg bg-[#222730] hover:bg-blue-500/20 border border-[#323945] hover:border-blue-400/50 text-gray-300 hover:text-blue-200 transition">
-              &#128204; Save to Notes
-            </button>
-          </div>
-        `;
-        if (citations && citations.length) {
-          populateCitationsBar(wrap.querySelector(".citations-bar"), citations, msgKey);
-        }
-        if (content) {
-          const footer = wrap.querySelector(".msg-footer");
-          const pinBtn = wrap.querySelector(".pin-note-btn");
-          footer.classList.remove("hidden");
-          pinBtn.onclick = () => pinAnswerToNote(relatedQuestion, content, pinBtn);
+        wrap.innerHTML = `<div class="status-line hidden text-xs text-blue-300"></div><div class="prose-body text-sm">${renderGroundedMarkdown(content, citations, msgKey)}</div><div class="citations-bar hidden pt-2.5 border-t border-[#262b33] flex flex-wrap gap-1.5"></div><div class="msg-footer hidden pt-1 flex items-center justify-end gap-2"><button type="button" class="pin-note-btn text-[11px] px-2.5 py-1 rounded-lg bg-[#222730] hover:bg-blue-500/20 border border-[#323945] text-gray-300">&#128204; Save to Notes</button></div>`;
+        if (citations?.length) populateCitationsBar(wrap.querySelector(".citations-bar"), citations, msgKey);
+        if (content && !IS_READ_ONLY) {
+          wrap.querySelector(".msg-footer").classList.remove("hidden");
+          const pBtn = wrap.querySelector(".pin-note-btn");
+          pBtn.onclick = () => pinAnswerToNote(relatedQ, content, pBtn);
         }
       }
-      chatMessages.appendChild(wrap);
-      chatMessages.scrollTop = chatMessages.scrollHeight;
+      $("chatMessages").appendChild(wrap);
+      $("chatMessages").scrollTop = $("chatMessages").scrollHeight;
       return wrap;
     }
 
     function populateCitationsBar(barEl, citations, msgKey) {
       barEl.innerHTML = "";
       citations.forEach((c) => {
-        const regKey = `${msgKey}_${c.id}`;
-        citationRegistry[regKey] = c;
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "text-[11px] px-2 py-1 rounded-lg bg-[#222730] hover:bg-blue-500/20 border border-[#323945] hover:border-blue-400/50 text-gray-300 hover:text-blue-200 transition max-w-[210px] truncate";
-        chip.textContent = `[${c.id}] ${c.source_title}`;
-        chip.onclick = () => openPassageModal(regKey);
+        const k = `${msgKey}_${c.id}`; citationRegistry[k] = c;
+        const chip = document.createElement("button"); chip.type = "button";
+        chip.className = "text-[11px] px-2 py-1 rounded-lg bg-[#222730] hover:bg-blue-500/20 border border-[#323945] text-gray-300 max-w-[210px] truncate";
+        chip.textContent = `[${c.id}] ${c.source_title}`; chip.onclick = () => openPassageModal(k);
         barEl.appendChild(chip);
       });
       barEl.classList.remove("hidden");
     }
 
     function renderChatHistory() {
-      chatMessages.innerHTML = "";
-      citationRegistry = {};
+      $("chatMessages").innerHTML = ""; citationRegistry = {};
       const msgs = activeNotebook?.messages || [];
       if (!msgs.length) {
-        chatMessages.innerHTML = `
-          <div class="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto py-12">
-            <div class="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-400/35 text-blue-300 text-xl flex items-center justify-center mb-3">&#128218;</div>
-            <h3 class="text-lg font-semibold text-white mb-1">${escapeHtml(activeNotebook?.title || "Notebook")}</h3>
-            <p class="text-xs text-gray-400 leading-relaxed">
-              Add PDFs, YouTube links, web articles, or notes on the left. Ask grounded questions here, or use Studio on the right to generate a Two-Host AI Podcast, Study Guide, Briefing, FAQ, or Timeline.
-            </p>
-          </div>
-        `;
+        $("chatMessages").innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto py-12"><div class="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-400/35 text-blue-300 text-xl flex items-center justify-center mb-3">&#128218;</div><h3 class="text-lg font-semibold text-white mb-1">${escapeHtml(activeNotebook?.title || "Notebook")}</h3><p class="text-xs text-gray-400 leading-relaxed">${IS_READ_ONLY ? "No chat history saved in this shared notebook yet." : "Add PDFs, YouTube links, web articles, or notes on the left. Sign in to keep private notebooks, or click Share to publish a read-only link."}</p></div>`;
         return;
       }
-      let lastQuestion = "";
-      msgs.forEach((m, idx) => {
-        if (m.role === "user") lastQuestion = m.content;
-        appendMessageBubble(m.role, m.content, m.citations || [], `hist_${idx}`, lastQuestion);
-      });
+      let lastQ = "";
+      msgs.forEach((m, i) => { if (m.role === "user") lastQ = m.content; appendMessageBubble(m.role, m.content, m.citations || [], `hist_${i}`, lastQ); });
+    }
+
+    async function loadSharedNotebook() {
+      const r = await fetch(`/api/shared/${encodeURIComponent(SHARE_ID)}`);
+      if (!r.ok) {
+        $("chatMessages").innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center p-8"><h3 class="text-lg font-semibold text-red-300 mb-2">Shared Notebook Unavailable</h3><p class="text-xs text-gray-400 mb-4">This link was disabled or does not exist.</p><a href="/" class="px-4 py-2 rounded-full bg-blue-500 text-black font-semibold text-xs">Go to NotebookLM Clone</a></div>`;
+        return;
+      }
+      activeNotebook = await r.json();
+      $("sharedTitleLabel").textContent = activeNotebook.title;
+      $("sharedOwnerBadge").textContent = `Shared by ${activeNotebook.owner_name || "Guest"} \u00B7 Read-Only`;
+      selectedSourceIds = new Set((activeNotebook.sources || []).map((s) => s.id));
+      renderSources(); renderChatHistory(); renderNotes(); renderPodcastSection();
     }
 
     async function loadNotebookList(selectId = null) {
-      const resp = await fetch("/api/notebooks");
-      const data = await resp.json();
-      notebooks = data.notebooks || [];
-      notebookSelect.innerHTML = "";
+      if (IS_READ_ONLY) { await loadSharedNotebook(); return; }
+      const r = await fetch("/api/notebooks", { headers: authHeaders() });
+      const d = await r.json();
+      notebooks = d.notebooks || [];
+      $("notebookSelect").innerHTML = "";
       notebooks.forEach((nb) => {
         const opt = document.createElement("option");
-        opt.value = nb.id;
-        opt.textContent = `${nb.title} (${nb.source_count})`;
-        notebookSelect.appendChild(opt);
+        opt.value = nb.id; opt.textContent = `${nb.title} (${nb.source_count})`;
+        $("notebookSelect").appendChild(opt);
       });
-      const targetId = selectId || (notebooks[0] && notebooks[0].id);
-      if (targetId) {
-        notebookSelect.value = targetId;
-        await loadNotebook(targetId);
-      }
+      const tid = selectId || (notebooks[0] && notebooks[0].id);
+      if (tid) { $("notebookSelect").value = tid; await loadNotebook(tid); }
     }
 
     async function loadNotebook(nbId) {
-      const resp = await fetch(`/api/notebooks/${encodeURIComponent(nbId)}`);
-      if (!resp.ok) return;
-      activeNotebook = await resp.json();
-      activePodcast = null;
+      const r = await fetch(`/api/notebooks/${encodeURIComponent(nbId)}`, { headers: authHeaders() });
+      if (!r.ok) return;
+      activeNotebook = await r.json(); activePodcast = null;
       selectedSourceIds = new Set((activeNotebook.sources || []).map((s) => s.id));
-      renderSources();
-      renderChatHistory();
-      renderNotes();
-      renderPodcastSection();
+      renderSources(); renderChatHistory(); renderNotes(); renderPodcastSection();
     }
 
-    notebookSelect.addEventListener("change", () => loadNotebook(notebookSelect.value));
+    $("notebookSelect").addEventListener("change", () => loadNotebook($("notebookSelect").value));
 
     async function createNewNotebook() {
       const title = prompt("Enter a name for your new notebook:", "Research Notebook");
       if (!title || !title.trim()) return;
-      const resp = await fetch("/api/notebooks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: title.trim() }),
-      });
-      const data = await resp.json();
-      if (resp.ok && data.notebook) {
-        await loadNotebookList(data.notebook.id);
-      }
+      const r = await fetch("/api/notebooks", { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ title: title.trim() }) });
+      const d = await r.json();
+      if (r.ok && d.notebook) await loadNotebookList(d.notebook.id);
     }
-
     async function deleteCurrentNotebook() {
       if (!activeNotebook || isStreaming) return;
-      if (!confirm(`Delete notebook "${activeNotebook.title}" and all its sources?`)) return;
-      await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}`, { method: "DELETE" });
+      if (!confirm(`Delete "${activeNotebook.title}" and all its sources?`)) return;
+      await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}`, { method: "DELETE", headers: authHeaders() });
       await loadNotebookList();
     }
-
     async function clearChatHistory() {
       if (!activeNotebook || isStreaming) return;
-      await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/messages`, { method: "DELETE" });
+      await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/messages`, { method: "DELETE", headers: authHeaders() });
       await loadNotebook(activeNotebook.id);
     }
 
-    uploadSourceForm.addEventListener("submit", async (e) => {
+    $("uploadSourceForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const file = sourceFileInput.files?.[0];
-      if (!file || !activeNotebook) {
-        showSourceMsg("Please select a file first.", "");
-        return;
-      }
-      const btn = document.getElementById("uploadSubmitBtn");
-      btn.disabled = true;
-      showSourceMsg("", "Extracting text, chunking, and computing vector embeddings...");
+      const file = $("sourceFileInput").files?.[0];
+      if (!file || !activeNotebook) return;
+      $("uploadSubmitBtn").disabled = true; $("addSourceError").classList.add("hidden");
+      $("addSourceStatus").textContent = "Extracting & embedding..."; $("addSourceStatus").classList.remove("hidden");
       try {
-        const fd = new FormData();
-        fd.append("file", file);
-        const resp = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/sources/upload`, {
-          method: "POST",
-          body: fd,
-        });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.detail || "Upload failed");
-        sourceFileInput.value = "";
-        chosenFileName.textContent = "Max size 15 MB \u2014 automatically chunked & embedded";
-        closeAddSourceModal();
-        await loadNotebookList(activeNotebook.id);
-      } catch (err) {
-        showSourceMsg(err.message, "");
-      } finally {
-        btn.disabled = false;
-      }
+        const fd = new FormData(); fd.append("file", file);
+        const r = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/sources/upload`, { method: "POST", headers: authHeaders(), body: fd });
+        const d = await r.json(); if (!r.ok) throw new Error(d.detail || "Upload failed");
+        $("sourceFileInput").value = ""; closeAddSourceModal(); await loadNotebookList(activeNotebook.id);
+      } catch (err) { $("addSourceError").textContent = err.message; $("addSourceError").classList.remove("hidden"); $("addSourceStatus").classList.add("hidden"); }
+      finally { $("uploadSubmitBtn").disabled = false; }
     });
 
-    urlSourceForm.addEventListener("submit", async (e) => {
+    $("urlSourceForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const url = document.getElementById("sourceUrlInput").value.trim();
-      if (!url || !activeNotebook) return;
-      const btn = document.getElementById("urlSubmitBtn");
-      btn.disabled = true;
-      showSourceMsg("", "Fetching webpage or YouTube transcript and indexing chunks...");
+      const url = $("sourceUrlInput").value.trim(); if (!url || !activeNotebook) return;
+      $("urlSubmitBtn").disabled = true; $("addSourceError").classList.add("hidden");
+      $("addSourceStatus").textContent = "Fetching & indexing URL..."; $("addSourceStatus").classList.remove("hidden");
       try {
-        const resp = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/sources/url`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url }),
-        });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.detail || "Failed to fetch URL");
-        document.getElementById("sourceUrlInput").value = "";
-        closeAddSourceModal();
-        await loadNotebookList(activeNotebook.id);
-      } catch (err) {
-        showSourceMsg(err.message, "");
-      } finally {
-        btn.disabled = false;
-      }
+        const r = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/sources/url`, { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ url }) });
+        const d = await r.json(); if (!r.ok) throw new Error(d.detail || "URL fetch failed");
+        $("sourceUrlInput").value = ""; closeAddSourceModal(); await loadNotebookList(activeNotebook.id);
+      } catch (err) { $("addSourceError").textContent = err.message; $("addSourceError").classList.remove("hidden"); $("addSourceStatus").classList.add("hidden"); }
+      finally { $("urlSubmitBtn").disabled = false; }
     });
 
-    textSourceForm.addEventListener("submit", async (e) => {
+    $("textSourceForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const title = document.getElementById("sourceTitleInput").value.trim();
-      const content = document.getElementById("sourceTextInput").value.trim();
+      const title = $("sourceTitleInput").value.trim(), content = $("sourceTextInput").value.trim();
       if (!content || !activeNotebook) return;
-      const btn = document.getElementById("textSubmitBtn");
-      btn.disabled = true;
-      showSourceMsg("", "Chunking and embedding your note...");
+      $("textSubmitBtn").disabled = true; $("addSourceError").classList.add("hidden");
+      $("addSourceStatus").textContent = "Chunking & embedding note..."; $("addSourceStatus").classList.remove("hidden");
       try {
-        const resp = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/sources/text`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title, content }),
-        });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.detail || "Failed to add note");
-        document.getElementById("sourceTitleInput").value = "";
-        document.getElementById("sourceTextInput").value = "";
-        closeAddSourceModal();
-        await loadNotebookList(activeNotebook.id);
-      } catch (err) {
-        showSourceMsg(err.message, "");
-      } finally {
-        btn.disabled = false;
-      }
+        const r = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/sources/text`, { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ title, content }) });
+        const d = await r.json(); if (!r.ok) throw new Error(d.detail || "Failed");
+        $("sourceTitleInput").value = ""; $("sourceTextInput").value = ""; closeAddSourceModal(); await loadNotebookList(activeNotebook.id);
+      } catch (err) { $("addSourceError").textContent = err.message; $("addSourceError").classList.remove("hidden"); $("addSourceStatus").classList.add("hidden"); }
+      finally { $("textSubmitBtn").disabled = false; }
     });
 
-    function fillQuestion(text) {
-      chatInput.value = text;
-      chatInput.focus();
-    }
-
-    async function sendQuestion(question) {
-      const clean = question.trim();
-      if (!clean || !activeNotebook || isStreaming) return;
-
-      if (!activeNotebook.sources?.length) {
-        openAddSourceModal();
-        return;
-      }
-      if (!selectedSourceIds.size) {
-        alert("Check at least one source in the left Sources panel first.");
-        return;
-      }
-
-      if (!activeNotebook.messages?.length) {
-        chatMessages.innerHTML = "";
-      }
-
-      isStreaming = true;
-      chatSendBtn.disabled = true;
+    function fillQuestion(t) { $("chatInput").value = t; $("chatInput").focus(); }
+    async function sendQuestion(q) {
+      const clean = q.trim();
+      if (!clean || !activeNotebook || isStreaming || IS_READ_ONLY) return;
+      if (!activeNotebook.sources?.length) { openAddSourceModal(); return; }
+      if (!selectedSourceIds.size) { alert("Check at least one source first."); return; }
+      if (!activeNotebook.messages?.length) $("chatMessages").innerHTML = "";
+      isStreaming = true; $("chatSendBtn").disabled = true;
       const msgKey = `live_${Date.now()}`;
-
       appendMessageBubble("user", clean);
       const aiBubble = appendMessageBubble("assistant", "", [], msgKey, clean);
-      const statusLine = aiBubble.querySelector(".status-line");
-      const proseBody = aiBubble.querySelector(".prose-body");
-      const citationsBar = aiBubble.querySelector(".citations-bar");
-      const msgFooter = aiBubble.querySelector(".msg-footer");
-      const pinBtn = aiBubble.querySelector(".pin-note-btn");
-      statusLine.textContent = "Retrieving top passages...";
-      statusLine.classList.remove("hidden");
-
-      let rawAnswer = "";
-      let activeCitations = [];
-
+      const statusLine = aiBubble.querySelector(".status-line"), proseBody = aiBubble.querySelector(".prose-body"), citationsBar = aiBubble.querySelector(".citations-bar"), msgFooter = aiBubble.querySelector(".msg-footer"), pinBtn = aiBubble.querySelector(".pin-note-btn");
+      statusLine.textContent = "Retrieving top passages..."; statusLine.classList.remove("hidden");
+      let rawAnswer = "", activeCitations = [];
       try {
         const resp = await fetch(`/api/notebooks/${encodeURIComponent(activeNotebook.id)}/chat`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            question: clean,
-            selected_source_ids: Array.from(selectedSourceIds),
-          }),
+          method: "POST", headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ question: clean, selected_source_ids: Array.from(selectedSourceIds) }),
         });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-
-        const reader = resp.body.getReader();
-        const decoder = new TextDecoder("utf-8");
-        let buffer = "";
-
+        const reader = resp.body.getReader(), decoder = new TextDecoder("utf-8"); let buffer = "";
         while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
+          const { value, done } = await reader.read(); if (done) break;
           buffer += decoder.decode(value, { stream: true });
-          const frames = buffer.split("\n\n");
-          buffer = frames.pop();
-
+          const frames = buffer.split("\n\n"); buffer = frames.pop();
           for (const frame of frames) {
-            const line = frame.trim();
-            if (!line.startsWith("data:")) continue;
-            const payload = JSON.parse(line.slice(5).trim());
-
-            if (payload.type === "status") {
-              statusLine.textContent = payload.text;
-            } else if (payload.type === "citations") {
-              activeCitations = payload.citations || [];
-              if (activeCitations.length) {
-                populateCitationsBar(citationsBar, activeCitations, msgKey);
-              }
-            } else if (payload.type === "token") {
-              rawAnswer += payload.text;
-              proseBody.innerHTML = renderGroundedMarkdown(rawAnswer, activeCitations, msgKey);
-              chatMessages.scrollTop = chatMessages.scrollHeight;
-            } else if (payload.type === "error") {
-              proseBody.innerHTML = `<div class="text-red-300 text-xs">${escapeHtml(payload.text)}</div>`;
-            } else if (payload.type === "done") {
-              statusLine.classList.add("hidden");
-            }
+            const line = frame.trim(); if (!line.startsWith("data:")) continue;
+            const p = JSON.parse(line.slice(5).trim());
+            if (p.type === "status") statusLine.textContent = p.text;
+            else if (p.type === "citations") { activeCitations = p.citations || []; if (activeCitations.length) populateCitationsBar(citationsBar, activeCitations, msgKey); }
+            else if (p.type === "token") { rawAnswer += p.text; proseBody.innerHTML = renderGroundedMarkdown(rawAnswer, activeCitations, msgKey); $("chatMessages").scrollTop = $("chatMessages").scrollHeight; }
+            else if (p.type === "error") proseBody.innerHTML = `<div class="text-red-300 text-xs">${escapeHtml(p.text)}</div>`;
+            else if (p.type === "done") statusLine.classList.add("hidden");
           }
         }
-        if (rawAnswer) {
-          msgFooter.classList.remove("hidden");
-          pinBtn.onclick = () => pinAnswerToNote(clean, rawAnswer, pinBtn);
-        }
-        activeNotebook.messages = activeNotebook.messages || [];
-        activeNotebook.messages.push({ role: "user", content: clean });
-        activeNotebook.messages.push({ role: "assistant", content: rawAnswer, citations: activeCitations });
-      } catch (err) {
-        statusLine.classList.add("hidden");
-        proseBody.innerHTML = `<div class="text-red-300 text-xs">Connection error: ${escapeHtml(err.message)}</div>`;
-      } finally {
-        statusLine.classList.add("hidden");
-        isStreaming = false;
-        chatSendBtn.disabled = false;
-        chatInput.focus();
-      }
+        if (rawAnswer) { msgFooter.classList.remove("hidden"); pinBtn.onclick = () => pinAnswerToNote(clean, rawAnswer, pinBtn); }
+        activeNotebook.messages = [...(activeNotebook.messages || []), { role: "user", content: clean }, { role: "assistant", content: rawAnswer, citations: activeCitations }];
+      } catch (err) { proseBody.innerHTML = `<div class="text-red-300 text-xs">Error: ${escapeHtml(err.message)}</div>`; }
+      finally { statusLine.classList.add("hidden"); isStreaming = false; $("chatSendBtn").disabled = false; $("chatInput").focus(); }
+    }
+    $("chatForm").addEventListener("submit", (e) => { e.preventDefault(); sendQuestion($("chatInput").value); $("chatInput").value = ""; });
+
+    async function checkHealth() {
+      const b = $("dbStatusBadge"); if (!b) return;
+      try {
+        const d = await (await fetch("/api/health")).json();
+        if (d.storage === "postgres") { b.textContent = "Cloud Postgres"; b.className = "hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-medium"; }
+        else { b.textContent = "Local SQLite"; b.className = "hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300"; }
+      } catch {}
     }
 
-    chatForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      sendQuestion(chatInput.value);
-      chatInput.value = "";
-    });
-
-    loadNotebookList();
+    (async () => {
+      applyReadOnlyUI();
+      await restoreSession();
+      checkHealth();
+      await loadNotebookList();
+    })();
   </script>
 </body>
 </html>

@@ -3,7 +3,7 @@ import json
 import os
 import re
 from pathlib import Path
-from fastapi import FastAPI, File, HTTPException, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
@@ -11,11 +11,24 @@ from google import genai
 from google.genai import types
 from google.genai.errors import APIError, ServerError
 
+from auth import (
+    create_access_token,
+    decode_access_token,
+    extract_bearer_token,
+    hash_password,
+    verify_password,
+)
 from notebook_db import (
     init_db,
+    get_storage_backend,
+    create_user,
+    get_user_by_email,
+    get_user_by_id,
     create_notebook,
     list_notebooks,
     get_notebook,
+    set_notebook_share,
+    get_shared_notebook,
     delete_notebook,
     add_source_with_chunks,
     delete_source,
@@ -26,6 +39,7 @@ from notebook_db import (
     delete_note,
     create_podcast,
     get_podcast_audio,
+    get_shared_podcast_audio,
     delete_podcast,
 )
 from podcast_engine import (
@@ -150,8 +164,23 @@ app.add_middleware(
 )
 
 
+class SignupRequest(BaseModel):
+    email: str
+    password: str
+    name: str = ""
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
 class CreateNotebookRequest(BaseModel):
     title: str = "Untitled Notebook"
+
+
+class ShareToggleRequest(BaseModel):
+    enabled: bool = True
 
 
 class AddUrlRequest(BaseModel):
@@ -183,6 +212,16 @@ class PodcastGenerateRequest(BaseModel):
     style: str = "deep_dive"
     custom_focus: str = ""
     selected_source_ids: list[str] = []
+
+
+async def get_optional_user(authorization: str | None = Header(default=None)) -> dict | None:
+    token = extract_bearer_token(authorization)
+    if not token:
+        return None
+    payload = decode_access_token(token)
+    if not payload or not payload.get("sub"):
+        return None
+    return await asyncio.to_thread(get_user_by_id, payload["sub"])
 
 
 def sse_event(payload: dict) -> str:
@@ -221,7 +260,6 @@ RULES:
 
 
 def collect_studio_context(all_chunks: list[dict], max_chars: int = 26000) -> str:
-    """Interleaves chunks across selected sources so every source is represented evenly."""
     by_source: dict[str, list[dict]] = {}
     for ch in all_chunks:
         by_source.setdefault(ch["source_id"], []).append(ch)
@@ -281,51 +319,180 @@ async def serve_frontend():
     return {"status": "NotebookLM Clone API is live", "models": FLASH_MODELS}
 
 
+@app.get("/share/{share_id}")
+async def serve_shared_frontend(share_id: str):
+    index_file = Path("index.html")
+    if index_file.exists():
+        return FileResponse(index_file, media_type="text/html; charset=utf-8")
+    raise HTTPException(status_code=404, detail="Frontend not found")
+
+
+@app.head("/", include_in_schema=False)
+async def health_head():
+    return Response(status_code=200)
+
+
+@app.get("/api/health")
+async def api_health():
+    return {
+        "status": "ok",
+        "storage": get_storage_backend(),
+        "models": FLASH_MODELS,
+        "embed_model": EMBED_MODEL,
+    }
+
+
 @app.get("/favicon.ico", include_in_schema=False)
 async def favicon():
     return Response(status_code=204)
 
 
+# ==========================================
+# AUTHENTICATION ENDPOINTS
+# ==========================================
+@app.post("/api/auth/signup")
+async def api_signup(req: SignupRequest):
+    email = req.email.strip().lower()
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+    if len(req.password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters.")
+
+    existing = await asyncio.to_thread(get_user_by_email, email)
+    if existing:
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+
+    pw_hash = await asyncio.to_thread(hash_password, req.password)
+    user = await asyncio.to_thread(create_user, email, req.name, pw_hash)
+    token = create_access_token(user["id"], user["email"], user["name"])
+    return {"token": token, "user": user}
+
+
+@app.post("/api/auth/login")
+async def api_login(req: LoginRequest):
+    email = req.email.strip().lower()
+    record = await asyncio.to_thread(get_user_by_email, email)
+    if not record or not verify_password(req.password, record["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+    user = {
+        "id": record["id"],
+        "email": record["email"],
+        "name": record["name"],
+        "created_at": record["created_at"],
+    }
+    token = create_access_token(user["id"], user["email"], user["name"])
+    return {"token": token, "user": user}
+
+
+@app.get("/api/auth/me")
+async def api_auth_me(user: dict | None = Depends(get_optional_user)):
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return {"user": user}
+
+
+# ==========================================
+# NOTEBOOKS (SCOPED BY OWNER OR GUEST)
+# ==========================================
 @app.get("/api/notebooks")
-async def api_list_notebooks():
-    notebooks = await asyncio.to_thread(list_notebooks)
+async def api_list_notebooks(user: dict | None = Depends(get_optional_user)):
+    owner_id = user["id"] if user else None
+    notebooks = await asyncio.to_thread(list_notebooks, owner_id)
     if not notebooks:
-        first = await asyncio.to_thread(create_notebook, "My First Research Notebook")
+        default_title = f"{user['name']}'s Research Notebook" if user else "Guest Research Notebook"
+        first = await asyncio.to_thread(create_notebook, default_title, owner_id)
         notebooks = [first]
     return {"notebooks": notebooks}
 
 
 @app.post("/api/notebooks")
-async def api_create_notebook(req: CreateNotebookRequest):
-    nb = await asyncio.to_thread(create_notebook, req.title)
+async def api_create_notebook(req: CreateNotebookRequest, user: dict | None = Depends(get_optional_user)):
+    owner_id = user["id"] if user else None
+    nb = await asyncio.to_thread(create_notebook, req.title, owner_id)
     return {"notebook": nb}
 
 
 @app.get("/api/notebooks/{notebook_id}")
-async def api_get_notebook(notebook_id: str):
-    nb = await asyncio.to_thread(get_notebook, notebook_id)
+async def api_get_notebook(notebook_id: str, user: dict | None = Depends(get_optional_user)):
+    owner_id = user["id"] if user else None
+    nb = await asyncio.to_thread(get_notebook, notebook_id, owner_id)
     if not nb:
         raise HTTPException(status_code=404, detail="Notebook not found")
     return nb
 
 
 @app.delete("/api/notebooks/{notebook_id}")
-async def api_delete_notebook(notebook_id: str):
-    deleted = await asyncio.to_thread(delete_notebook, notebook_id)
+async def api_delete_notebook(notebook_id: str, user: dict | None = Depends(get_optional_user)):
+    owner_id = user["id"] if user else None
+    deleted = await asyncio.to_thread(delete_notebook, notebook_id, owner_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Notebook not found")
     return {"deleted": True}
 
 
+@app.post("/api/notebooks/{notebook_id}/share")
+async def api_toggle_share(
+    notebook_id: str,
+    req: ShareToggleRequest,
+    request: Request,
+    user: dict | None = Depends(get_optional_user),
+):
+    owner_id = user["id"] if user else None
+    existing = await asyncio.to_thread(get_notebook, notebook_id, owner_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Notebook not found")
+
+    share_id = await asyncio.to_thread(set_notebook_share, notebook_id, owner_id, req.enabled)
+    base_url = str(request.base_url).rstrip("/")
+    share_url = f"{base_url}/share/{share_id}" if share_id else None
+    return {"share_id": share_id, "share_url": share_url}
+
+
+@app.get("/api/shared/{share_id}")
+async def api_get_shared_notebook(share_id: str):
+    nb = await asyncio.to_thread(get_shared_notebook, share_id)
+    if not nb:
+        raise HTTPException(status_code=404, detail="Shared notebook not found or link was disabled.")
+    return nb
+
+
+@app.get("/api/shared/{share_id}/podcasts/{podcast_id}/audio")
+async def api_get_shared_podcast_audio(share_id: str, podcast_id: str, download: int = 0):
+    result = await asyncio.to_thread(get_shared_podcast_audio, share_id, podcast_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="Shared podcast audio not found")
+    title, audio_bytes = result
+    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:50] or "audio-overview"
+    disposition = "attachment" if download else "inline"
+    return Response(
+        content=audio_bytes,
+        media_type="audio/mpeg",
+        headers={
+            "Content-Disposition": f'{disposition}; filename="{slug}.mp3"',
+            "Cache-Control": "no-cache",
+        },
+    )
+
+
 @app.delete("/api/notebooks/{notebook_id}/messages")
-async def api_clear_messages(notebook_id: str):
+async def api_clear_messages(notebook_id: str, user: dict | None = Depends(get_optional_user)):
+    owner_id = user["id"] if user else None
+    nb = await asyncio.to_thread(get_notebook, notebook_id, owner_id)
+    if not nb:
+        raise HTTPException(status_code=404, detail="Notebook not found")
     await asyncio.to_thread(clear_messages, notebook_id)
     return {"cleared": True}
 
 
 @app.post("/api/notebooks/{notebook_id}/sources/upload")
-async def api_upload_source(notebook_id: str, file: UploadFile = File(...)):
-    nb = await asyncio.to_thread(get_notebook, notebook_id)
+async def api_upload_source(
+    notebook_id: str,
+    file: UploadFile = File(...),
+    user: dict | None = Depends(get_optional_user),
+):
+    owner_id = user["id"] if user else None
+    nb = await asyncio.to_thread(get_notebook, notebook_id, owner_id)
     if not nb:
         raise HTTPException(status_code=404, detail="Notebook not found")
 
@@ -366,8 +533,13 @@ async def api_upload_source(notebook_id: str, file: UploadFile = File(...)):
 
 
 @app.post("/api/notebooks/{notebook_id}/sources/url")
-async def api_add_url_source(notebook_id: str, req: AddUrlRequest):
-    nb = await asyncio.to_thread(get_notebook, notebook_id)
+async def api_add_url_source(
+    notebook_id: str,
+    req: AddUrlRequest,
+    user: dict | None = Depends(get_optional_user),
+):
+    owner_id = user["id"] if user else None
+    nb = await asyncio.to_thread(get_notebook, notebook_id, owner_id)
     if not nb:
         raise HTTPException(status_code=404, detail="Notebook not found")
 
@@ -393,8 +565,13 @@ async def api_add_url_source(notebook_id: str, req: AddUrlRequest):
 
 
 @app.post("/api/notebooks/{notebook_id}/sources/text")
-async def api_add_text_source(notebook_id: str, req: AddTextRequest):
-    nb = await asyncio.to_thread(get_notebook, notebook_id)
+async def api_add_text_source(
+    notebook_id: str,
+    req: AddTextRequest,
+    user: dict | None = Depends(get_optional_user),
+):
+    owner_id = user["id"] if user else None
+    nb = await asyncio.to_thread(get_notebook, notebook_id, owner_id)
     if not nb:
         raise HTTPException(status_code=404, detail="Notebook not found")
 
@@ -419,7 +596,15 @@ async def api_add_text_source(notebook_id: str, req: AddTextRequest):
 
 
 @app.delete("/api/notebooks/{notebook_id}/sources/{source_id}")
-async def api_delete_source(notebook_id: str, source_id: str):
+async def api_delete_source(
+    notebook_id: str,
+    source_id: str,
+    user: dict | None = Depends(get_optional_user),
+):
+    owner_id = user["id"] if user else None
+    nb = await asyncio.to_thread(get_notebook, notebook_id, owner_id)
+    if not nb:
+        raise HTTPException(status_code=404, detail="Notebook not found")
     deleted = await asyncio.to_thread(delete_source, notebook_id, source_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Source not found")
@@ -430,12 +615,17 @@ async def api_delete_source(notebook_id: str, source_id: str):
 # STUDIO GENERATORS & PERSISTENT NOTES
 # ==========================================
 @app.post("/api/notebooks/{notebook_id}/studio/generate")
-async def api_studio_generate(notebook_id: str, req: StudioGenerateRequest):
+async def api_studio_generate(
+    notebook_id: str,
+    req: StudioGenerateRequest,
+    user: dict | None = Depends(get_optional_user),
+):
     tool_cfg = STUDIO_TOOLS.get(req.tool)
     if not tool_cfg:
         raise HTTPException(status_code=400, detail=f"Unknown studio tool '{req.tool}'.")
 
-    nb = await asyncio.to_thread(get_notebook, notebook_id)
+    owner_id = user["id"] if user else None
+    nb = await asyncio.to_thread(get_notebook, notebook_id, owner_id)
     if not nb:
         raise HTTPException(status_code=404, detail="Notebook not found")
     if not nb["sources"]:
@@ -469,8 +659,13 @@ async def api_studio_generate(notebook_id: str, req: StudioGenerateRequest):
 
 
 @app.post("/api/notebooks/{notebook_id}/notes")
-async def api_create_note(notebook_id: str, req: CreateNoteRequest):
-    nb = await asyncio.to_thread(get_notebook, notebook_id)
+async def api_create_note(
+    notebook_id: str,
+    req: CreateNoteRequest,
+    user: dict | None = Depends(get_optional_user),
+):
+    owner_id = user["id"] if user else None
+    nb = await asyncio.to_thread(get_notebook, notebook_id, owner_id)
     if not nb:
         raise HTTPException(status_code=404, detail="Notebook not found")
     if not req.content.strip():
@@ -483,7 +678,15 @@ async def api_create_note(notebook_id: str, req: CreateNoteRequest):
 
 
 @app.delete("/api/notebooks/{notebook_id}/notes/{note_id}")
-async def api_delete_note(notebook_id: str, note_id: str):
+async def api_delete_note(
+    notebook_id: str,
+    note_id: str,
+    user: dict | None = Depends(get_optional_user),
+):
+    owner_id = user["id"] if user else None
+    nb = await asyncio.to_thread(get_notebook, notebook_id, owner_id)
+    if not nb:
+        raise HTTPException(status_code=404, detail="Notebook not found")
     deleted = await asyncio.to_thread(delete_note, notebook_id, note_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Note not found")
@@ -494,8 +697,13 @@ async def api_delete_note(notebook_id: str, note_id: str):
 # AUDIO OVERVIEW (TWO-HOST AI PODCAST)
 # ==========================================
 @app.post("/api/notebooks/{notebook_id}/podcast/generate")
-async def api_generate_podcast(notebook_id: str, req: PodcastGenerateRequest):
-    nb = await asyncio.to_thread(get_notebook, notebook_id)
+async def api_generate_podcast(
+    notebook_id: str,
+    req: PodcastGenerateRequest,
+    user: dict | None = Depends(get_optional_user),
+):
+    owner_id = user["id"] if user else None
+    nb = await asyncio.to_thread(get_notebook, notebook_id, owner_id)
     if not nb:
         raise HTTPException(status_code=404, detail="Notebook not found")
     if not nb["sources"]:
@@ -538,8 +746,21 @@ async def api_generate_podcast(notebook_id: str, req: PodcastGenerateRequest):
 
 
 @app.get("/api/notebooks/{notebook_id}/podcasts/{podcast_id}/audio")
-async def api_get_podcast_audio(notebook_id: str, podcast_id: str, download: int = 0):
-    result = await asyncio.to_thread(get_podcast_audio, notebook_id, podcast_id)
+async def api_get_podcast_audio(
+    notebook_id: str,
+    podcast_id: str,
+    download: int = 0,
+    token: str = "",
+    authorization: str | None = Header(default=None),
+):
+    raw_token = extract_bearer_token(authorization) or token.strip()
+    owner_id = None
+    if raw_token:
+        payload = decode_access_token(raw_token)
+        if payload and payload.get("sub"):
+            owner_id = payload["sub"]
+
+    result = await asyncio.to_thread(get_podcast_audio, notebook_id, podcast_id, owner_id)
     if not result:
         raise HTTPException(status_code=404, detail="Podcast audio not found")
     title, audio_bytes = result
@@ -556,7 +777,15 @@ async def api_get_podcast_audio(notebook_id: str, podcast_id: str, download: int
 
 
 @app.delete("/api/notebooks/{notebook_id}/podcasts/{podcast_id}")
-async def api_delete_podcast(notebook_id: str, podcast_id: str):
+async def api_delete_podcast(
+    notebook_id: str,
+    podcast_id: str,
+    user: dict | None = Depends(get_optional_user),
+):
+    owner_id = user["id"] if user else None
+    nb = await asyncio.to_thread(get_notebook, notebook_id, owner_id)
+    if not nb:
+        raise HTTPException(status_code=404, detail="Notebook not found")
     deleted = await asyncio.to_thread(delete_podcast, notebook_id, podcast_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Podcast not found")
@@ -564,8 +793,13 @@ async def api_delete_podcast(notebook_id: str, podcast_id: str):
 
 
 @app.post("/api/notebooks/{notebook_id}/chat")
-async def api_chat(notebook_id: str, req: ChatRequest):
-    nb = await asyncio.to_thread(get_notebook, notebook_id)
+async def api_chat(
+    notebook_id: str,
+    req: ChatRequest,
+    user: dict | None = Depends(get_optional_user),
+):
+    owner_id = user["id"] if user else None
+    nb = await asyncio.to_thread(get_notebook, notebook_id, owner_id)
     if not nb:
         raise HTTPException(status_code=404, detail="Notebook not found")
 

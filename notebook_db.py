@@ -69,14 +69,30 @@ def init_db() -> None:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
+                        CREATE TABLE IF NOT EXISTS users (
+                            id TEXT PRIMARY KEY,
+                            email TEXT UNIQUE NOT NULL,
+                            name TEXT NOT NULL,
+                            password_hash TEXT NOT NULL,
+                            created_at TEXT NOT NULL
+                        )
+                        """
+                    )
+                    cur.execute(
+                        """
                         CREATE TABLE IF NOT EXISTS notebooks (
                             id TEXT PRIMARY KEY,
                             title TEXT NOT NULL,
+                            owner_id TEXT,
+                            share_id TEXT,
                             created_at TEXT NOT NULL,
                             updated_at TEXT NOT NULL
                         )
                         """
                     )
+                    cur.execute("ALTER TABLE notebooks ADD COLUMN IF NOT EXISTS owner_id TEXT")
+                    cur.execute("ALTER TABLE notebooks ADD COLUMN IF NOT EXISTS share_id TEXT")
+                    cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_notebooks_share_id ON notebooks(share_id)")
                     cur.execute(
                         """
                         CREATE TABLE IF NOT EXISTS sources (
@@ -143,7 +159,7 @@ def init_db() -> None:
                         """
                     )
                 conn.commit()
-            print("[DB] Connected to Cloud PostgreSQL")
+            print("[DB] Connected to Cloud PostgreSQL (multi-tenant + sharing ready)")
             return
         except Exception as e:
             print(f"[DB WARN] PostgreSQL init failed ({type(e).__name__}: {e}). Falling back to SQLite.")
@@ -152,14 +168,34 @@ def init_db() -> None:
     with _sqlite_conn() as conn:
         conn.execute(
             """
+            CREATE TABLE IF NOT EXISTS users (
+                id TEXT PRIMARY KEY,
+                email TEXT UNIQUE NOT NULL,
+                name TEXT NOT NULL,
+                password_hash TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
             CREATE TABLE IF NOT EXISTS notebooks (
                 id TEXT PRIMARY KEY,
                 title TEXT NOT NULL,
+                owner_id TEXT,
+                share_id TEXT,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             )
             """
         )
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(notebooks)").fetchall()}
+        if "owner_id" not in cols:
+            conn.execute("ALTER TABLE notebooks ADD COLUMN owner_id TEXT")
+        if "share_id" not in cols:
+            conn.execute("ALTER TABLE notebooks ADD COLUMN share_id TEXT")
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_notebooks_share_id ON notebooks(share_id)")
+
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS sources (
@@ -232,10 +268,84 @@ def init_db() -> None:
             """
         )
         conn.commit()
-    print("[DB] NotebookLM SQLite ready (notebooks.db)")
+    print("[DB] NotebookLM SQLite ready (notebooks.db - multi-tenant + sharing ready)")
 
 
-def create_notebook(title: str = "Untitled Notebook") -> dict:
+# ==========================================
+# USER ACCOUNTS
+# ==========================================
+def create_user(email: str, name: str, password_hash: str) -> dict:
+    user_id = "usr_" + uuid.uuid4().hex[:12]
+    clean_email = email.strip().lower()
+    clean_name = (name.strip()[:60] or clean_email.split("@")[0])
+    now = _now_iso()
+    if USE_POSTGRES:
+        with _pg_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO users (id, email, name, password_hash, created_at)
+                    VALUES (%s, %s, %s, %s, %s)
+                    """,
+                    (user_id, clean_email, clean_name, password_hash, now),
+                )
+            conn.commit()
+    else:
+        with _sqlite_conn() as conn:
+            conn.execute(
+                """
+                INSERT INTO users (id, email, name, password_hash, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (user_id, clean_email, clean_name, password_hash, now),
+            )
+            conn.commit()
+    return {"id": user_id, "email": clean_email, "name": clean_name, "created_at": now}
+
+
+def get_user_by_email(email: str) -> dict | None:
+    clean_email = email.strip().lower()
+    if USE_POSTGRES:
+        with _pg_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id, email, name, password_hash, created_at FROM users WHERE email = %s",
+                    (clean_email,),
+                )
+                row = cur.fetchone()
+                return dict(row) if row else None
+
+    with _sqlite_conn() as conn:
+        row = conn.execute(
+            "SELECT id, email, name, password_hash, created_at FROM users WHERE email = ?",
+            (clean_email,),
+        ).fetchone()
+        return dict(row) if row else None
+
+
+def get_user_by_id(user_id: str) -> dict | None:
+    if USE_POSTGRES:
+        with _pg_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id, email, name, created_at FROM users WHERE id = %s",
+                    (user_id,),
+                )
+                row = cur.fetchone()
+                return dict(row) if row else None
+
+    with _sqlite_conn() as conn:
+        row = conn.execute(
+            "SELECT id, email, name, created_at FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+        return dict(row) if row else None
+
+
+# ==========================================
+# NOTEBOOKS (PRIVATE + GUEST + SHAREABLE)
+# ==========================================
+def create_notebook(title: str = "Untitled Notebook", owner_id: str | None = None) -> dict:
     nb_id = "nb_" + uuid.uuid4().hex[:10]
     clean_title = (title.strip()[:80] or "Untitled Notebook")
     now = _now_iso()
@@ -243,45 +353,85 @@ def create_notebook(title: str = "Untitled Notebook") -> dict:
         with _pg_conn() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "INSERT INTO notebooks (id, title, created_at, updated_at) VALUES (%s, %s, %s, %s)",
-                    (nb_id, clean_title, now, now),
+                    "INSERT INTO notebooks (id, title, owner_id, share_id, created_at, updated_at) VALUES (%s, %s, %s, NULL, %s, %s)",
+                    (nb_id, clean_title, owner_id, now, now),
                 )
             conn.commit()
     else:
         with _sqlite_conn() as conn:
             conn.execute(
-                "INSERT INTO notebooks (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)",
-                (nb_id, clean_title, now, now),
+                "INSERT INTO notebooks (id, title, owner_id, share_id, created_at, updated_at) VALUES (?, ?, ?, NULL, ?, ?)",
+                (nb_id, clean_title, owner_id, now, now),
             )
             conn.commit()
-    return {"id": nb_id, "title": clean_title, "created_at": now, "updated_at": now, "source_count": 0}
+    return {
+        "id": nb_id,
+        "title": clean_title,
+        "owner_id": owner_id,
+        "share_id": None,
+        "created_at": now,
+        "updated_at": now,
+        "source_count": 0,
+    }
 
 
-def list_notebooks() -> list[dict]:
-    sql = """
-        SELECT n.id, n.title, n.created_at, n.updated_at,
-               (SELECT COUNT(*) FROM sources s WHERE s.notebook_id = n.id) AS source_count
-        FROM notebooks n
-        ORDER BY n.updated_at DESC
-    """
+def list_notebooks(owner_id: str | None = None) -> list[dict]:
     if USE_POSTGRES:
         with _pg_conn() as conn:
             with conn.cursor() as cur:
-                cur.execute(sql)
+                if owner_id:
+                    cur.execute(
+                        """
+                        SELECT n.id, n.title, n.owner_id, n.share_id, n.created_at, n.updated_at,
+                               (SELECT COUNT(*) FROM sources s WHERE s.notebook_id = n.id) AS source_count
+                        FROM notebooks n
+                        WHERE n.owner_id = %s
+                        ORDER BY n.updated_at DESC
+                        """,
+                        (owner_id,),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        SELECT n.id, n.title, n.owner_id, n.share_id, n.created_at, n.updated_at,
+                               (SELECT COUNT(*) FROM sources s WHERE s.notebook_id = n.id) AS source_count
+                        FROM notebooks n
+                        WHERE n.owner_id IS NULL
+                        ORDER BY n.updated_at DESC
+                        """
+                    )
                 return [dict(r) for r in cur.fetchall()]
 
     with _sqlite_conn() as conn:
-        return [dict(r) for r in conn.execute(sql).fetchall()]
+        if owner_id:
+            rows = conn.execute(
+                """
+                SELECT n.id, n.title, n.owner_id, n.share_id, n.created_at, n.updated_at,
+                       (SELECT COUNT(*) FROM sources s WHERE s.notebook_id = n.id) AS source_count
+                FROM notebooks n
+                WHERE n.owner_id = ?
+                ORDER BY n.updated_at DESC
+                """,
+                (owner_id,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT n.id, n.title, n.owner_id, n.share_id, n.created_at, n.updated_at,
+                       (SELECT COUNT(*) FROM sources s WHERE s.notebook_id = n.id) AS source_count
+                FROM notebooks n
+                WHERE n.owner_id IS NULL
+                ORDER BY n.updated_at DESC
+                """
+            ).fetchall()
+        return [dict(r) for r in rows]
 
 
-def get_notebook(notebook_id: str) -> dict | None:
+def _hydrate_notebook_children(notebook_row: dict) -> dict:
+    notebook_id = notebook_row["id"]
     if USE_POSTGRES:
         with _pg_conn() as conn:
             with conn.cursor() as cur:
-                cur.execute("SELECT id, title, created_at, updated_at FROM notebooks WHERE id = %s", (notebook_id,))
-                nb = cur.fetchone()
-                if not nb:
-                    return None
                 cur.execute(
                     """
                     SELECT id, notebook_id, title, source_type, origin, char_count, chunk_count, created_at
@@ -318,12 +468,6 @@ def get_notebook(notebook_id: str) -> dict | None:
                 pod_rows = [dict(r) for r in cur.fetchall()]
     else:
         with _sqlite_conn() as conn:
-            nb = conn.execute(
-                "SELECT id, title, created_at, updated_at FROM notebooks WHERE id = ?",
-                (notebook_id,),
-            ).fetchone()
-            if not nb:
-                return None
             sources = [
                 dict(r)
                 for r in conn.execute(
@@ -392,7 +536,7 @@ def get_notebook(notebook_id: str) -> dict | None:
         for r in pod_rows
     ]
 
-    result = dict(nb)
+    result = dict(notebook_row)
     result["sources"] = sources
     result["messages"] = messages
     result["notes"] = notes
@@ -400,17 +544,119 @@ def get_notebook(notebook_id: str) -> dict | None:
     return result
 
 
-def delete_notebook(notebook_id: str) -> bool:
+def get_notebook(notebook_id: str, owner_id: str | None = None) -> dict | None:
     if USE_POSTGRES:
         with _pg_conn() as conn:
             with conn.cursor() as cur:
-                cur.execute("DELETE FROM notebooks WHERE id = %s", (notebook_id,))
+                if owner_id:
+                    cur.execute(
+                        "SELECT id, title, owner_id, share_id, created_at, updated_at FROM notebooks WHERE id = %s AND owner_id = %s",
+                        (notebook_id, owner_id),
+                    )
+                else:
+                    cur.execute(
+                        "SELECT id, title, owner_id, share_id, created_at, updated_at FROM notebooks WHERE id = %s AND owner_id IS NULL",
+                        (notebook_id,),
+                    )
+                nb = cur.fetchone()
+    else:
+        with _sqlite_conn() as conn:
+            if owner_id:
+                nb = conn.execute(
+                    "SELECT id, title, owner_id, share_id, created_at, updated_at FROM notebooks WHERE id = ? AND owner_id = ?",
+                    (notebook_id, owner_id),
+                ).fetchone()
+            else:
+                nb = conn.execute(
+                    "SELECT id, title, owner_id, share_id, created_at, updated_at FROM notebooks WHERE id = ? AND owner_id IS NULL",
+                    (notebook_id,),
+                ).fetchone()
+
+    if not nb:
+        return None
+    return _hydrate_notebook_children(dict(nb))
+
+
+def set_notebook_share(notebook_id: str, owner_id: str | None, enabled: bool) -> str | None:
+    existing = get_notebook(notebook_id, owner_id)
+    if not existing:
+        return None
+
+    new_share_id = (existing.get("share_id") or ("shr_" + uuid.uuid4().hex[:12])) if enabled else None
+    now = _now_iso()
+    if USE_POSTGRES:
+        with _pg_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE notebooks SET share_id = %s, updated_at = %s WHERE id = %s",
+                    (new_share_id, now, notebook_id),
+                )
+            conn.commit()
+    else:
+        with _sqlite_conn() as conn:
+            conn.execute(
+                "UPDATE notebooks SET share_id = ?, updated_at = ? WHERE id = ?",
+                (new_share_id, now, notebook_id),
+            )
+            conn.commit()
+    return new_share_id
+
+
+def get_shared_notebook(share_id: str) -> dict | None:
+    if not share_id:
+        return None
+    if USE_POSTGRES:
+        with _pg_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT n.id, n.title, n.owner_id, n.share_id, n.created_at, n.updated_at,
+                           u.name AS owner_name
+                    FROM notebooks n
+                    LEFT JOIN users u ON u.id = n.owner_id
+                    WHERE n.share_id = %s
+                    """,
+                    (share_id,),
+                )
+                nb = cur.fetchone()
+    else:
+        with _sqlite_conn() as conn:
+            nb = conn.execute(
+                """
+                SELECT n.id, n.title, n.owner_id, n.share_id, n.created_at, n.updated_at,
+                       u.name AS owner_name
+                FROM notebooks n
+                LEFT JOIN users u ON u.id = n.owner_id
+                WHERE n.share_id = ?
+                """,
+                (share_id,),
+            ).fetchone()
+
+    if not nb:
+        return None
+    hydrated = _hydrate_notebook_children(dict(nb))
+    hydrated["read_only"] = True
+    hydrated["owner_name"] = hydrated.get("owner_name") or "Guest"
+    return hydrated
+
+
+def delete_notebook(notebook_id: str, owner_id: str | None = None) -> bool:
+    if USE_POSTGRES:
+        with _pg_conn() as conn:
+            with conn.cursor() as cur:
+                if owner_id:
+                    cur.execute("DELETE FROM notebooks WHERE id = %s AND owner_id = %s", (notebook_id, owner_id))
+                else:
+                    cur.execute("DELETE FROM notebooks WHERE id = %s AND owner_id IS NULL", (notebook_id,))
                 deleted = cur.rowcount > 0
             conn.commit()
             return deleted
 
     with _sqlite_conn() as conn:
-        cur = conn.execute("DELETE FROM notebooks WHERE id = ?", (notebook_id,))
+        if owner_id:
+            cur = conn.execute("DELETE FROM notebooks WHERE id = ? AND owner_id = ?", (notebook_id, owner_id))
+        else:
+            cur = conn.execute("DELETE FROM notebooks WHERE id = ? AND owner_id IS NULL", (notebook_id,))
         conn.commit()
         return cur.rowcount > 0
 
@@ -718,20 +964,83 @@ def create_podcast(
     }
 
 
-def get_podcast_audio(notebook_id: str, podcast_id: str) -> tuple[str, bytes] | None:
+def get_podcast_audio(notebook_id: str, podcast_id: str, owner_id: str | None = None) -> tuple[str, bytes] | None:
+    if USE_POSTGRES:
+        with _pg_conn() as conn:
+            with conn.cursor() as cur:
+                if owner_id:
+                    cur.execute(
+                        """
+                        SELECT p.title, p.audio_b64
+                        FROM podcasts p
+                        JOIN notebooks n ON n.id = p.notebook_id
+                        WHERE p.id = %s AND p.notebook_id = %s AND n.owner_id = %s
+                        """,
+                        (podcast_id, notebook_id, owner_id),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        SELECT p.title, p.audio_b64
+                        FROM podcasts p
+                        JOIN notebooks n ON n.id = p.notebook_id
+                        WHERE p.id = %s AND p.notebook_id = %s AND n.owner_id IS NULL
+                        """,
+                        (podcast_id, notebook_id),
+                    )
+                row = cur.fetchone()
+    else:
+        with _sqlite_conn() as conn:
+            if owner_id:
+                row = conn.execute(
+                    """
+                    SELECT p.title, p.audio_b64
+                    FROM podcasts p
+                    JOIN notebooks n ON n.id = p.notebook_id
+                    WHERE p.id = ? AND p.notebook_id = ? AND n.owner_id = ?
+                    """,
+                    (podcast_id, notebook_id, owner_id),
+                ).fetchone()
+            else:
+                row = conn.execute(
+                    """
+                    SELECT p.title, p.audio_b64
+                    FROM podcasts p
+                    JOIN notebooks n ON n.id = p.notebook_id
+                    WHERE p.id = ? AND p.notebook_id = ? AND n.owner_id IS NULL
+                    """,
+                    (podcast_id, notebook_id),
+                ).fetchone()
+
+    if not row or not row["audio_b64"]:
+        return None
+    return row["title"], base64.b64decode(row["audio_b64"].encode("ascii"))
+
+
+def get_shared_podcast_audio(share_id: str, podcast_id: str) -> tuple[str, bytes] | None:
     if USE_POSTGRES:
         with _pg_conn() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "SELECT title, audio_b64 FROM podcasts WHERE id = %s AND notebook_id = %s",
-                    (podcast_id, notebook_id),
+                    """
+                    SELECT p.title, p.audio_b64
+                    FROM podcasts p
+                    JOIN notebooks n ON n.id = p.notebook_id
+                    WHERE p.id = %s AND n.share_id = %s
+                    """,
+                    (podcast_id, share_id),
                 )
                 row = cur.fetchone()
     else:
         with _sqlite_conn() as conn:
             row = conn.execute(
-                "SELECT title, audio_b64 FROM podcasts WHERE id = ? AND notebook_id = ?",
-                (podcast_id, notebook_id),
+                """
+                SELECT p.title, p.audio_b64
+                FROM podcasts p
+                JOIN notebooks n ON n.id = p.notebook_id
+                WHERE p.id = ? AND n.share_id = ?
+                """,
+                (podcast_id, share_id),
             ).fetchone()
 
     if not row or not row["audio_b64"]:
